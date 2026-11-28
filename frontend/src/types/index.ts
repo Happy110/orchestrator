@@ -41,8 +41,11 @@ export interface Schedule {
 
 export interface WorkflowNode {
   id: string
-  job_id: number
-  job_name: string
+  job_id?: number | null
+  job_name?: string | null
+  workflow_id?: number | null
+  workflow_name?: string | null
+  node_type?: 'job' | 'workflow'
   position: { x: number; y: number }
 }
 
@@ -64,12 +67,22 @@ export interface Workflow {
   definition: WorkflowDefinition
   is_active: boolean
   created_at: string
+  updated_at?: string
+  last_execution?: {
+    id: number
+    status: string
+    triggered_by: string
+    created_at: string
+    started_at?: string
+    finished_at?: string
+  } | null
 }
 
 export interface Execution {
   id: number
   job_id: number
   job_name?: string
+  workflow_name?: string
   workflow_execution_id?: number
   status: ExecutionStatus
   started_at?: string

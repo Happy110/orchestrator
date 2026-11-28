@@ -1,22 +1,11 @@
 import { useEffect, useState, useCallback } from 'react'
-import { credentialsApi, type Credential, type CredentialCreate, type CredentialType } from '../api/credentials'
+import { useNavigate } from 'react-router-dom'
+import { credentialsApi, type Credential } from '../api/credentials'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
-import { Modal } from '../components/ui/Modal'
-import { Input } from '../components/ui/Input'
-import { Select } from '../components/ui/Select'
 import { Spinner } from '../components/ui/Spinner'
-import { Plus, Trash2, Edit, Eye, EyeOff, Copy, Check } from 'lucide-react'
-
-const typeOptions = [
-  { value: 'password', label: 'Password' },
-  { value: 'api_key', label: 'API Key' },
-  { value: 'token', label: 'Token' },
-  { value: 'ssh_key', label: 'SSH Key' },
-  { value: 'certificate', label: 'Certificate' },
-  { value: 'other', label: 'Other' },
-]
+import { Plus, Trash2, Edit, Eye, EyeOff, Copy, Check, Info, ChevronDown, ChevronUp } from 'lucide-react'
 
 const typeColorMap: Record<string, 'indigo' | 'blue' | 'green' | 'yellow' | 'red' | 'purple'> = {
   password: 'red',
@@ -25,26 +14,10 @@ const typeColorMap: Record<string, 'indigo' | 'blue' | 'green' | 'yellow' | 'red
   ssh_key: 'purple',
   certificate: 'yellow',
   other: 'indigo',
-}
-
-interface FormState {
-  name: string
-  service: string
-  cred_type: CredentialType
-  value: string
-  description: string
-  username: string
-  tags: string
-}
-
-const defaultForm: FormState = {
-  name: '',
-  service: '',
-  cred_type: 'other',
-  value: '',
-  description: '',
-  username: '',
-  tags: '',
+  username_password: 'blue',
+  jdbc: 'green',
+  database: 'indigo',
+  aws: 'yellow',
 }
 
 interface RevealState {
@@ -54,18 +27,15 @@ interface RevealState {
 }
 
 export function Credentials() {
+  const navigate = useNavigate()
   const [credentials, setCredentials] = useState<Credential[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editing, setEditing] = useState<Credential | null>(null)
-  const [form, setForm] = useState<FormState>(defaultForm)
-  const [saveError, setSaveError] = useState('')
-  const [saving, setSaving] = useState(false)
   const [revealed, setRevealed] = useState<RevealState | null>(null)
   const [copied, setCopied] = useState(false)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [bulkDeleting, setBulkDeleting] = useState(false)
+  const [guideOpen, setGuideOpen] = useState(false)
 
   const fetchCreds = useCallback(async () => {
     setLoading(true)
@@ -87,72 +57,6 @@ export function Credentials() {
     const t = setTimeout(() => setRevealed(null), remaining)
     return () => clearTimeout(t)
   }, [revealed])
-
-  const openCreate = () => {
-    setEditing(null)
-    setForm(defaultForm)
-    setSaveError('')
-    setModalOpen(true)
-  }
-
-  const openEdit = (c: Credential) => {
-    setEditing(c)
-    setForm({
-      name: c.name,
-      service: c.service,
-      cred_type: c.cred_type,
-      value: '',
-      description: c.description ?? '',
-      username: c.username ?? '',
-      tags: c.tags ?? '',
-    })
-    setSaveError('')
-    setModalOpen(true)
-  }
-
-  const handleSave = async () => {
-    if (!form.name.trim() || !form.service.trim()) {
-      setSaveError('Name and service are required')
-      return
-    }
-    if (!editing && !form.value.trim()) {
-      setSaveError('Value is required')
-      return
-    }
-    setSaving(true)
-    setSaveError('')
-    try {
-      if (editing) {
-        const payload: Partial<CredentialCreate> = {
-          name: form.name,
-          service: form.service,
-          cred_type: form.cred_type,
-          description: form.description || undefined,
-          username: form.username || undefined,
-          tags: form.tags || undefined,
-        }
-        if (form.value) payload.value = form.value
-        await credentialsApi.update(editing.id, payload)
-      } else {
-        await credentialsApi.create({
-          name: form.name,
-          service: form.service,
-          cred_type: form.cred_type,
-          value: form.value,
-          description: form.description || undefined,
-          username: form.username || undefined,
-          tags: form.tags || undefined,
-        })
-      }
-      setModalOpen(false)
-      fetchCreds()
-    } catch (e: any) {
-      const msg = e?.response?.data?.detail ?? String(e)
-      setSaveError(msg)
-    } finally {
-      setSaving(false)
-    }
-  }
 
   const handleDelete = async (id: number) => {
     if (!confirm('Delete this credential?')) return
@@ -222,7 +126,7 @@ export function Credentials() {
             Delete {selected.size} selected
           </Button>
         )}
-        <Button icon={<Plus className="w-4 h-4" />} onClick={openCreate} className="ml-auto">
+        <Button icon={<Plus className="w-4 h-4" />} onClick={() => navigate('/credentials/new')} className="ml-auto">
           New Credential
         </Button>
       </div>
@@ -288,7 +192,7 @@ export function Credentials() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1">
-                      <button onClick={() => openEdit(c)} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500" title="Edit">
+                      <button onClick={() => navigate(`/credentials/${c.id}/edit`)} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500" title="Edit">
                         <Edit className="w-4 h-4" />
                       </button>
                       <button onClick={() => handleDelete(c.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-500" title="Delete">
@@ -303,73 +207,64 @@ export function Credentials() {
         )}
       </Card>
 
-      <Modal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={editing ? 'Edit Credential' : 'Add Credential'}
-      >
-        <div className="space-y-4">
-          {saveError && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{saveError}</div>
-          )}
-
-          <div className="grid grid-cols-2 gap-4">
-            <Input
-              label="Name *"
-              value={form.name}
-              onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-              placeholder="my-api-key"
-            />
-            <Input
-              label="Service *"
-              value={form.service}
-              onChange={e => setForm(f => ({ ...f, service: e.target.value }))}
-              placeholder="github"
-            />
+      {/* Usage guide */}
+      <div className="rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm">
+        <button
+          onClick={() => setGuideOpen(o => !o)}
+          className="w-full flex items-center justify-between px-5 py-4 hover:bg-gray-50 transition-colors"
+        >
+          <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
+            <Info className="w-4 h-4 text-indigo-500" />
+            How to use credentials in jobs &amp; schedules
           </div>
+          {guideOpen ? <ChevronUp className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
+        </button>
 
-          <Select
-            label="Type"
-            value={form.cred_type}
-            onChange={e => setForm(f => ({ ...f, cred_type: e.target.value as CredentialType }))}
-            options={typeOptions}
-          />
+        {guideOpen && (
+          <div className="border-t border-gray-100 px-5 py-5 space-y-5 text-sm text-gray-700">
+            <p>
+              Reference any saved credential inside a job command using the{' '}
+              <code className="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-mono text-xs">${'{'}CRED:name{'}'}</code>{' '}
+              syntax, where <strong>name</strong> is the credential's <em>Name</em> field (not Service).
+              The orchestrator resolves and injects the decrypted value at runtime — the secret never appears in logs.
+            </p>
 
-          <Input
-            label={editing ? 'New Value (leave blank to keep current)' : 'Value *'}
-            value={form.value}
-            onChange={e => setForm(f => ({ ...f, value: e.target.value }))}
-            type="password"
-            placeholder={editing ? 'Leave blank to keep existing value' : 'Secret value'}
-          />
+            {/* Username / Password */}
+            <div>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Username / Password</p>
+              <pre className="bg-gray-900 text-green-400 text-xs rounded-lg p-3 overflow-x-auto leading-5">{`# Credential name: "my-service-login"  (username: admin, value: s3cr3t)
+curl -u \${CRED:my-service-login} https://api.example.com/data
+# expands to: curl -u admin:s3cr3t https://api.example.com/data`}</pre>
+            </div>
 
-          <Input
-            label="Username"
-            value={form.username}
-            onChange={e => setForm(f => ({ ...f, username: e.target.value }))}
-            placeholder="Optional username or email"
-          />
+            {/* JDBC */}
+            <div>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">JDBC Connection</p>
+              <pre className="bg-gray-900 text-green-400 text-xs rounded-lg p-3 overflow-x-auto leading-5">{`# Credential name: "prod-db"  (value: jdbc:postgresql://host:5432/mydb?user=app&password=pass)
+java -cp app.jar com.example.Main "\${CRED:prod-db}"`}</pre>
+            </div>
 
-          <Input
-            label="Description"
-            value={form.description}
-            onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-            placeholder="What is this credential for?"
-          />
+            {/* AWS */}
+            <div>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">AWS Credentials</p>
+              <pre className="bg-gray-900 text-green-400 text-xs rounded-lg p-3 overflow-x-auto leading-5">{`# Store AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY as separate credentials
+AWS_ACCESS_KEY_ID=\${CRED:aws-key-id} AWS_SECRET_ACCESS_KEY=\${CRED:aws-secret} aws s3 ls`}</pre>
+            </div>
 
-          <Input
-            label="Tags"
-            value={form.tags}
-            onChange={e => setForm(f => ({ ...f, tags: e.target.value }))}
-            placeholder="production, ci, readonly"
-          />
+            {/* API Key */}
+            <div>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">API Key / Token</p>
+              <pre className="bg-gray-900 text-green-400 text-xs rounded-lg p-3 overflow-x-auto leading-5">{`# Credential name: "github-token"
+curl -H "Authorization: Bearer \${CRED:github-token}" https://api.github.com/user`}</pre>
+            </div>
 
-          <div className="flex gap-3 pt-2">
-            <Button onClick={handleSave} loading={saving} className="flex-1">Save</Button>
-            <Button variant="secondary" onClick={() => setModalOpen(false)} className="flex-1">Cancel</Button>
+            <p className="text-xs text-gray-400 border-t border-gray-100 pt-3">
+              Credentials are encrypted at rest using AES-128 (Fernet). They are decrypted only at job execution time and are never stored in logs or execution history.
+            </p>
           </div>
-        </div>
-      </Modal>
+        )}
+      </div>
+
     </div>
   )
 }

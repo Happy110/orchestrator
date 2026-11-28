@@ -32,6 +32,8 @@ interface AppStore {
   setTheme: (t: Theme) => void
   compactSidebar: boolean
   setCompactSidebar: (v: boolean) => void
+  dashboardDate: Date | null
+  setDashboardDate: (d: Date | null) => void
 }
 
 const savedTheme = (localStorage.getItem('theme') as Theme) ?? 'light'
@@ -60,4 +62,6 @@ export const useAppStore = create<AppStore>((set) => ({
     localStorage.setItem('compactSidebar', String(v))
     set({ compactSidebar: v })
   },
+  dashboardDate: null,
+  setDashboardDate: (d) => set({ dashboardDate: d }),
 }))

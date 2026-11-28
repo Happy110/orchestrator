@@ -63,7 +63,7 @@ export function JobForm({ initial, onSubmit, onCancel }: JobFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      {error && <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+      {error && <div className="px-3 py-2 rounded-md border border-[#ff818266] bg-[#ffebe9] text-sm text-[#a40e26]">{error}</div>}
 
       <Input label="Job Name *" value={form.name} onChange={e => set('name', e.target.value)} required placeholder="e.g. Daily Backup" />
       <Input label="Description" value={form.description ?? ''} onChange={e => set('description', e.target.value)} placeholder="Optional description" />
@@ -80,15 +80,15 @@ export function JobForm({ initial, onSubmit, onCancel }: JobFormProps) {
 
       <div>
         <div className="flex items-center justify-between mb-2">
-          <label className="text-sm font-medium text-gray-700">Environment Variables</label>
+          <label className="text-sm font-semibold text-[#1f2328]">Environment Variables</label>
           <Button type="button" variant="ghost" size="sm" icon={<Plus className="w-4 h-4" />} onClick={() => setEnvPairs(p => [...p, { k: '', v: '' }])}>Add</Button>
         </div>
         <div className="space-y-2">
           {envPairs.map((pair, i) => (
             <div key={i} className="flex gap-2">
-              <input className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm" placeholder="KEY" value={pair.k} onChange={e => setEnvPairs(p => p.map((x, j) => j === i ? { ...x, k: e.target.value } : x))} />
-              <input className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm" placeholder="VALUE" value={pair.v} onChange={e => setEnvPairs(p => p.map((x, j) => j === i ? { ...x, v: e.target.value } : x))} />
-              <button type="button" onClick={() => setEnvPairs(p => p.filter((_, j) => j !== i))} className="p-2 text-gray-400 hover:text-red-500"><Trash2 className="w-4 h-4" /></button>
+              <input className="flex-1 rounded-md border border-[#d1d9e0] bg-[#f6f8fa] px-3 py-[5px] text-sm text-[#1f2328] placeholder-[#59636e] focus:outline-none focus:ring-2 focus:ring-[#0969da] focus:border-[#0969da] focus:bg-white font-mono" placeholder="KEY" value={pair.k} onChange={e => setEnvPairs(p => p.map((x, j) => j === i ? { ...x, k: e.target.value } : x))} />
+              <input className="flex-1 rounded-md border border-[#d1d9e0] bg-[#f6f8fa] px-3 py-[5px] text-sm text-[#1f2328] placeholder-[#59636e] focus:outline-none focus:ring-2 focus:ring-[#0969da] focus:border-[#0969da] focus:bg-white" placeholder="VALUE" value={pair.v} onChange={e => setEnvPairs(p => p.map((x, j) => j === i ? { ...x, v: e.target.value } : x))} />
+              <button type="button" onClick={() => setEnvPairs(p => p.filter((_, j) => j !== i))} className="p-1.5 text-[#59636e] hover:text-[#cf222e]"><Trash2 className="w-4 h-4" /></button>
             </div>
           ))}
         </div>
@@ -101,13 +101,13 @@ export function JobForm({ initial, onSubmit, onCancel }: JobFormProps) {
       </div>
 
       <div className="flex items-center gap-2">
-        <input type="checkbox" id="is_active" checked={form.is_active} onChange={e => set('is_active', e.target.checked)} className="rounded border-gray-300 text-indigo-600" />
-        <label htmlFor="is_active" className="text-sm font-medium text-gray-700">Active</label>
+        <input type="checkbox" id="is_active" checked={form.is_active} onChange={e => set('is_active', e.target.checked)} className="rounded border-[#d1d9e0] text-[#1f883d] w-4 h-4 accent-[#1f883d]" />
+        <label htmlFor="is_active" className="text-sm font-semibold text-[#1f2328]">Active</label>
       </div>
 
-      <div className="flex gap-3 pt-2">
-        <Button type="submit" loading={loading} className="flex-1">{initial?.id ? 'Save Changes' : 'Create Job'}</Button>
-        <Button type="button" variant="secondary" onClick={onCancel} className="flex-1">Cancel</Button>
+      <div className="-mx-4 -mb-4 mt-4 px-4 py-3 bg-[#f6f8fa] border-t border-[#d1d9e0] flex justify-end gap-2">
+        <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" loading={loading}>{initial?.id ? 'Save changes' : 'Create job'}</Button>
       </div>
     </form>
   )

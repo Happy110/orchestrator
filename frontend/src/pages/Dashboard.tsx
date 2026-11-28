@@ -1,94 +1,88 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { dashboardApi } from '../api/dashboard'
-import { Card } from '../components/ui/Card'
 import { StatusBadge } from '../components/StatusBadge'
 import { Spinner } from '../components/ui/Spinner'
 import type { DashboardStats } from '../types'
-import { format } from 'date-fns'
-import { Briefcase, Play, CheckCircle, XCircle, ArrowRight } from 'lucide-react'
+import { format, isSameDay } from 'date-fns'
+import { Briefcase, Play, CheckCircle, XCircle, ArrowRight, GitBranch, Terminal } from 'lucide-react'
+import { useAppStore } from '../store'
+import { useState } from 'react'
 
 export function Dashboard() {
   const navigate = useNavigate()
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [loading, setLoading] = useState(true)
+  const selectedDate = useAppStore(s => s.dashboardDate)
 
   useEffect(() => {
     dashboardApi.getStats().then(setStats).finally(() => setLoading(false))
-    const interval = setInterval(() => {
-      dashboardApi.getStats().then(setStats)
-    }, 15000)
+    const interval = setInterval(() => { dashboardApi.getStats().then(setStats) }, 15000)
     return () => clearInterval(interval)
   }, [])
 
+  const filteredExecutions = useMemo(() => {
+    if (!stats) return []
+    if (!selectedDate) return stats.recent_executions
+    return stats.recent_executions.filter(ex => {
+      if (!ex.started_at) return false
+      return isSameDay(new Date(ex.started_at), selectedDate)
+    })
+  }, [stats, selectedDate])
+
   if (loading) return <div className="flex justify-center pt-20"><Spinner /></div>
-  if (!stats) return <p className="text-gray-500">Failed to load stats.</p>
+  if (!stats) return <p className="text-sm text-[#59636e]">Failed to load stats.</p>
 
   const statCards = [
-    {
-      label: 'Total Jobs',
-      value: stats.total_jobs,
-      icon: Briefcase,
-      color: 'text-indigo-600',
-      bg: 'bg-indigo-50',
-      ring: 'hover:ring-indigo-200',
-      onClick: () => navigate('/jobs'),
-    },
-    {
-      label: 'Running Now',
-      value: stats.running_executions,
-      icon: Play,
-      color: 'text-yellow-600',
-      bg: 'bg-yellow-50',
-      ring: 'hover:ring-yellow-200',
-      onClick: () => navigate('/executions?status=running'),
-    },
-    {
-      label: 'Success Today',
-      value: stats.succeeded_today,
-      icon: CheckCircle,
-      color: 'text-green-600',
-      bg: 'bg-green-50',
-      ring: 'hover:ring-green-200',
-      onClick: () => navigate('/executions?status=success'),
-    },
-    {
-      label: 'Failed Today',
-      value: stats.failed_today,
-      icon: XCircle,
-      color: 'text-red-600',
-      bg: 'bg-red-50',
-      ring: 'hover:ring-red-200',
-      onClick: () => navigate('/executions?status=failed'),
-    },
+    { label: 'Total Jobs', value: stats.total_jobs, icon: Briefcase, color: 'text-[#0969da]', bg: 'bg-[#ddf4ff]', onClick: () => navigate('/jobs') },
+    { label: 'Running Now', value: stats.running_executions, icon: Play, color: 'text-[#9a6700]', bg: 'bg-[#fff8c5]', onClick: () => navigate('/executions?status=running') },
+    { label: 'Success Today', value: stats.succeeded_today, icon: CheckCircle, color: 'text-[#1f883d]', bg: 'bg-[#dafbe1]', onClick: () => navigate('/executions?status=success') },
+    { label: 'Failed Today', value: stats.failed_today, icon: XCircle, color: 'text-[#cf222e]', bg: 'bg-[#ffebe9]', onClick: () => navigate('/executions?status=failed') },
   ]
 
+  // Group executions by workflow_execution_id for lineage display
+  type ExGroup = { wfId?: number; wfName?: string; executions: typeof filteredExecutions }
+  const grouped: ExGroup[] = []
+  const seen = new Map<number, number>()
+  filteredExecutions.forEach(ex => {
+    if (ex.workflow_execution_id) {
+      const idx = seen.get(ex.workflow_execution_id)
+      if (idx !== undefined) {
+        grouped[idx].executions.push(ex)
+      } else {
+        seen.set(ex.workflow_execution_id, grouped.length)
+        grouped.push({ wfId: ex.workflow_execution_id, wfName: (ex as any).workflow_name, executions: [ex] })
+      }
+    } else {
+      grouped.push({ executions: [ex] })
+    }
+  })
+
   return (
-    <div className="space-y-6">
-      {/* Stat cards — all clickable */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {statCards.map(({ label, value, icon: Icon, color, bg, ring, onClick }) => (
+    <div className="space-y-5">
+      {/* Stat cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {statCards.map(({ label, value, icon: Icon, color, bg, onClick }) => (
           <button
             key={label}
             onClick={onClick}
-            className={`text-left bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-all ring-2 ring-transparent ${ring} cursor-pointer group`}
+            className="text-left bg-white border border-[#d1d9e0] rounded-md p-4 hover:shadow-sm transition-shadow cursor-pointer"
           >
-            <div className="flex items-center gap-4">
-              <div className={`w-12 h-12 rounded-xl ${bg} flex items-center justify-center`}>
-                <Icon className={`w-6 h-6 ${color}`} />
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs text-[#59636e] font-medium">{label}</p>
+                <p className="text-2xl font-semibold text-[#1f2328] mt-0.5">{value}</p>
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-gray-500">{label}</p>
-                <p className="text-2xl font-bold text-gray-900">{value}</p>
+              <div className={`w-9 h-9 rounded-md ${bg} flex items-center justify-center flex-shrink-0`}>
+                <Icon className={color} style={{ width: 18, height: 18 }} />
               </div>
-              <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-gray-500 transition-colors flex-shrink-0" />
             </div>
           </button>
         ))}
       </div>
 
       {/* Quick summary row */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-3">
         {[
           { label: 'Active Schedules', value: stats.active_schedules, onClick: () => navigate('/schedules') },
           { label: 'Total Workflows', value: stats.total_workflows, onClick: () => navigate('/workflows') },
@@ -97,59 +91,94 @@ export function Dashboard() {
           <button
             key={label}
             onClick={onClick}
-            className="bg-white rounded-xl border border-gray-200 px-5 py-4 text-left hover:shadow-sm hover:border-indigo-200 transition-all group"
+            className="bg-white border border-[#d1d9e0] rounded-md px-4 py-3 text-left hover:shadow-sm transition-shadow"
           >
-            <p className="text-xs text-gray-400 uppercase tracking-wide">{label}</p>
-            <p className="text-xl font-bold text-gray-800 mt-0.5">{value}</p>
+            <p className="text-xs font-semibold text-[#59636e] uppercase tracking-wide">{label}</p>
+            <p className="text-lg font-semibold text-[#1f2328] mt-0.5">{value}</p>
           </button>
         ))}
       </div>
 
-      {/* Recent executions */}
-      <Card>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold text-gray-900">Recent Executions</h2>
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-gray-500">
-              Success rate: <span className="font-semibold text-gray-700">{stats.success_rate != null ? `${stats.success_rate.toFixed(1)}%` : '—'}</span>
-            </span>
-            <button
-              onClick={() => navigate('/executions')}
-              className="text-xs text-indigo-600 hover:text-indigo-800 font-medium flex items-center gap-1"
-            >
-              View all <ArrowRight className="w-3 h-3" />
-            </button>
+      {/* Executions table */}
+      <div className="bg-white border border-[#d1d9e0] rounded-md overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3 bg-[#f6f8fa] border-b border-[#d1d9e0]">
+          <div>
+            <h2 className="text-sm font-semibold text-[#1f2328]">
+              {selectedDate ? `Executions — ${format(selectedDate, 'MMM d, yyyy')}` : 'Recent Executions'}
+            </h2>
+            {stats.success_rate != null && (
+              <p className="text-xs text-[#59636e] mt-0.5">
+                Success rate: <span className="font-semibold text-[#1f2328]">{stats.success_rate.toFixed(1)}%</span>
+              </p>
+            )}
           </div>
+          <button
+            onClick={() => navigate('/executions')}
+            className="text-xs text-[#0969da] hover:underline flex items-center gap-1 font-medium"
+          >
+            View all <ArrowRight className="w-3 h-3" />
+          </button>
         </div>
-        {stats.recent_executions.length === 0 ? (
-          <p className="text-gray-500 text-sm py-6 text-center">No executions yet. Create a job and run it to see activity here.</p>
+
+        {filteredExecutions.length === 0 ? (
+          <div className="px-4 py-10 text-center text-sm text-[#59636e]">
+            {selectedDate
+              ? `No executions on ${format(selectedDate, 'MMM d')}.`
+              : 'No executions yet. Create a job and run it to see activity here.'}
+          </div>
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-gray-100">
-                <th className="text-left pb-3 text-gray-400 font-medium text-xs uppercase tracking-wide">Job</th>
-                <th className="text-left pb-3 text-gray-400 font-medium text-xs uppercase tracking-wide">Status</th>
-                <th className="text-left pb-3 text-gray-400 font-medium text-xs uppercase tracking-wide">Started</th>
-                <th className="text-left pb-3 text-gray-400 font-medium text-xs uppercase tracking-wide">Duration</th>
+              <tr className="border-b border-[#d1d9e0]">
+                {['Name', 'Status', 'Started', 'Duration'].map(h => (
+                  <th key={h} className="text-left px-4 py-2.5 text-xs font-semibold text-[#59636e] uppercase tracking-wide">{h}</th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {stats.recent_executions.map(ex => (
-                <tr
-                  key={ex.id}
-                  className="border-b border-gray-50 last:border-0 hover:bg-gray-50 cursor-pointer transition-colors"
-                  onClick={() => navigate(`/executions/${ex.id}`)}
-                >
-                  <td className="py-3 font-medium text-gray-900">{ex.job_name ?? `Job #${ex.job_id}`}</td>
-                  <td className="py-3"><StatusBadge status={ex.status} /></td>
-                  <td className="py-3 text-gray-500">{ex.started_at ? format(new Date(ex.started_at), 'MMM d, HH:mm') : '—'}</td>
-                  <td className="py-3 text-gray-500">{ex.duration_seconds != null ? `${ex.duration_seconds.toFixed(1)}s` : '—'}</td>
-                </tr>
-              ))}
+              {grouped.map((group) => {
+                const isWorkflow = Boolean(group.wfId)
+                return group.executions.map((ex, ei) => (
+                  <tr
+                    key={ex.id}
+                    className="border-b border-[#d1d9e0] last:border-0 hover:bg-[#f6f8fa] cursor-pointer transition-colors"
+                    onClick={() => navigate(`/executions/${ex.id}`)}
+                  >
+                    <td className={`py-2.5 font-medium text-[#1f2328] ${isWorkflow ? 'pl-5 pr-4 border-l-2 border-[#0969da]' : 'px-4'}`}>
+                      {isWorkflow ? (
+                        <div>
+                          {ei === 0 && (
+                            <div className="flex items-center gap-1 text-[#0969da] text-xs mb-0.5 font-semibold">
+                              <GitBranch className="w-3 h-3" />
+                              {group.wfName ?? `Workflow #${group.wfId}`}
+                            </div>
+                          )}
+                          <div className="flex items-center gap-1 text-[#59636e] text-xs">
+                            <span className="text-[#d1d9e0] font-mono">└</span>
+                            {ex.job_name ?? `Job #${ex.job_id}`}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5">
+                          <Terminal className="w-3.5 h-3.5 text-[#59636e] flex-shrink-0" />
+                          {ex.job_name ?? `Job #${ex.job_id}`}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-4 py-2.5"><StatusBadge status={ex.status} /></td>
+                    <td className="px-4 py-2.5 text-xs text-[#59636e]">
+                      {ex.started_at ? format(new Date(ex.started_at), 'MMM d, HH:mm') : '—'}
+                    </td>
+                    <td className="px-4 py-2.5 text-xs text-[#59636e]">
+                      {ex.duration_seconds != null ? `${ex.duration_seconds.toFixed(1)}s` : '—'}
+                    </td>
+                  </tr>
+                ))
+              })}
             </tbody>
           </table>
         )}
-      </Card>
+      </div>
     </div>
   )
 }

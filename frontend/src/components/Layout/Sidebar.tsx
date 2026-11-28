@@ -1,5 +1,5 @@
-import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, Briefcase, GitBranch, Play, Variable, Clock, Zap, Shield, Settings } from 'lucide-react'
+import { NavLink, Link } from 'react-router-dom'
+import { LayoutDashboard, Briefcase, GitBranch, Play, Variable, Clock, Zap, Settings } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useAppStore } from '../../store'
 
@@ -10,7 +10,6 @@ const mainLinks = [
   { to: '/executions', label: 'Executions', icon: Play },
   { to: '/schedules', label: 'Schedules', icon: Clock },
   { to: '/variables', label: 'Variables', icon: Variable },
-  { to: '/credentials', label: 'Credentials', icon: Shield },
 ]
 
 export function Sidebar() {
@@ -18,19 +17,25 @@ export function Sidebar() {
 
   return (
     <aside className={clsx(
-      'bg-white border-r border-gray-200 flex flex-col h-screen sticky top-0 transition-all duration-300',
-      compact ? 'w-16' : 'w-60'
+      'bg-[#f6f8fa] border-r border-[#d1d9e0] flex flex-col h-screen sticky top-0 transition-all duration-200',
+      compact ? 'w-16' : 'w-[220px]'
     )}>
       {/* Logo */}
-      <div className={clsx('flex items-center gap-2 border-b border-gray-200', compact ? 'px-3 py-5 justify-center' : 'px-6 py-5')}>
-        <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center flex-shrink-0">
-          <Zap className="w-5 h-5 text-white" />
+      <Link
+        to="/"
+        className={clsx(
+          'h-12 flex items-center gap-2 border-b border-[#d1d9e0] hover:bg-[#eff2f5] transition-colors flex-shrink-0',
+          compact ? 'px-3 justify-center' : 'px-4'
+        )}
+      >
+        <div className="w-7 h-7 rounded-md bg-[#1f883d] flex items-center justify-center flex-shrink-0">
+          <Zap className="w-4 h-4 text-white" />
         </div>
-        {!compact && <span className="font-bold text-gray-900 text-lg">Orchestrator</span>}
-      </div>
+        {!compact && <span className="font-semibold text-[#1f2328] text-sm">Orchestrator</span>}
+      </Link>
 
       {/* Main nav */}
-      <nav className="flex-1 px-2 py-4 space-y-1 overflow-y-auto">
+      <nav className="flex-1 px-2 py-2 space-y-0.5 overflow-y-auto">
         {mainLinks.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
@@ -39,39 +44,39 @@ export function Sidebar() {
             title={compact ? label : undefined}
             className={({ isActive }) =>
               clsx(
-                'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+                'flex items-center gap-2 px-2 py-1.5 rounded-md text-sm font-medium transition-colors',
                 compact ? 'justify-center' : '',
                 isActive
-                  ? 'bg-indigo-50 text-indigo-700'
-                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                  ? 'bg-[#ddf4ff] text-[#0969da] font-semibold'
+                  : 'text-[#25292e] hover:bg-[#eff2f5]'
               )
             }
           >
-            <Icon className="w-5 h-5 flex-shrink-0" />
+            <Icon className="w-4 h-4 flex-shrink-0" />
             {!compact && label}
           </NavLink>
         ))}
       </nav>
 
       {/* Bottom: Settings */}
-      <div className="px-2 pb-3 border-t border-gray-200 pt-3 space-y-1">
+      <div className="px-2 pb-2 border-t border-[#d1d9e0] pt-2 space-y-0.5">
         <NavLink
           to="/settings"
           title={compact ? 'Settings' : undefined}
           className={({ isActive }) =>
             clsx(
-              'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+              'flex items-center gap-2 px-2 py-1.5 rounded-md text-sm font-medium transition-colors',
               compact ? 'justify-center' : '',
               isActive
-                ? 'bg-indigo-50 text-indigo-700'
-                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                ? 'bg-[#ddf4ff] text-[#0969da] font-semibold'
+                : 'text-[#25292e] hover:bg-[#eff2f5]'
             )
           }
         >
-          <Settings className="w-5 h-5 flex-shrink-0" />
+          <Settings className="w-4 h-4 flex-shrink-0" />
           {!compact && 'Settings'}
         </NavLink>
-        {!compact && <p className="text-xs text-gray-400 px-3 mt-2">v0.1.0 · Native</p>}
+        {!compact && <p className="text-xs text-[#59636e] px-2 pt-1">v0.1.0 · Native</p>}
       </div>
     </aside>
   )

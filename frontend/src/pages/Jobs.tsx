@@ -4,8 +4,6 @@ import { jobsApi } from '../api/jobs'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
-import { Modal } from '../components/ui/Modal'
-import { JobForm } from '../components/JobForm'
 import { Spinner } from '../components/ui/Spinner'
 import type { Job } from '../types'
 import { Plus, Play, Copy, Trash2, Search } from 'lucide-react'
@@ -17,7 +15,6 @@ export function Jobs() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
-  const [createOpen, setCreateOpen] = useState(false)
   const [runningId, setRunningId] = useState<number | null>(null)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [bulkDeleting, setBulkDeleting] = useState(false)
@@ -51,12 +48,6 @@ export function Jobs() {
   const handleDelete = async (id: number) => {
     if (!confirm('Delete this job?')) return
     await jobsApi.delete(id)
-    fetchJobs()
-  }
-
-  const handleCreate = async (data: Partial<Job>) => {
-    await jobsApi.create(data)
-    setCreateOpen(false)
     fetchJobs()
   }
 
@@ -110,7 +101,7 @@ export function Jobs() {
               Delete {selected.size} selected
             </Button>
           )}
-          <Button icon={<Plus className="w-4 h-4" />} onClick={() => setCreateOpen(true)}>New Job</Button>
+          <Button icon={<Plus className="w-4 h-4" />} onClick={() => navigate('/jobs/new')}>New Job</Button>
         </div>
       </div>
 
@@ -189,9 +180,6 @@ export function Jobs() {
         )}
       </Card>
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Create Job" size="lg">
-        <JobForm onSubmit={handleCreate} onCancel={() => setCreateOpen(false)} />
-      </Modal>
     </div>
   )
 }

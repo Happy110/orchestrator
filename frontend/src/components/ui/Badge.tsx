@@ -7,18 +7,21 @@ interface BadgeProps {
 }
 
 const colorMap = {
-  gray: 'bg-gray-100 text-gray-700',
-  blue: 'bg-blue-100 text-blue-700',
-  green: 'bg-green-100 text-green-700',
-  red: 'bg-red-100 text-red-700',
-  yellow: 'bg-yellow-100 text-yellow-700',
-  purple: 'bg-purple-100 text-purple-700',
-  indigo: 'bg-indigo-100 text-indigo-700',
+  gray:   'bg-[#818b981a] text-[#59636e] border border-[#818b9830]',
+  blue:   'bg-[#ddf4ff] text-[#0550ae] border border-[#54aeff66]',
+  green:  'bg-[#dafbe1] text-[#116329] border border-[#4ac26b66]',
+  red:    'bg-[#ffebe9] text-[#a40e26] border border-[#ff818266]',
+  yellow: 'bg-[#fff8c5] text-[#4b3000] border border-[#d4a72c66]',
+  purple: 'bg-[#fbefff] text-[#622cbc] border border-[#c297ff66]',
+  indigo: 'bg-[#ddf4ff] text-[#0550ae] border border-[#54aeff66]',
 }
 
 export function Badge({ children, color = 'gray' }: BadgeProps) {
   return (
-    <span className={clsx('inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium', colorMap[color])}>
+    <span className={clsx(
+      'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium leading-4 whitespace-nowrap',
+      colorMap[color]
+    )}>
       {children}
     </span>
   )

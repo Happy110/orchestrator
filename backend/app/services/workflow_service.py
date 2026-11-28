@@ -32,7 +32,7 @@ def _event_payload(workflow: Workflow) -> Dict[str, Any]:
 
 
 def _validate_jobs(db: Session, definition: WorkflowDefinition) -> None:
-    job_ids = {node.job_id for node in definition.nodes}
+    job_ids = {node.job_id for node in definition.nodes if node.job_id is not None}
     if not job_ids:
         return
     existing = set(db.scalars(select(Job.id).where(Job.id.in_(job_ids))))

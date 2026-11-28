@@ -7,8 +7,6 @@ import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import { StatusBadge } from '../components/StatusBadge'
-import { Modal } from '../components/ui/Modal'
-import { JobForm } from '../components/JobForm'
 import { Spinner } from '../components/ui/Spinner'
 import type { Job, Execution } from '../types'
 import { format } from 'date-fns'
@@ -20,7 +18,6 @@ export function JobDetail() {
   const [job, setJob] = useState<Job | null>(null)
   const [executions, setExecutions] = useState<Execution[]>([])
   const [loading, setLoading] = useState(true)
-  const [editOpen, setEditOpen] = useState(false)
   const [running, setRunning] = useState(false)
 
   const fetchData = async () => {
@@ -43,13 +40,6 @@ export function JobDetail() {
     finally { setRunning(false) }
   }
 
-  const handleEdit = async (data: Partial<Job>) => {
-    if (!job) return
-    await jobsApi.update(job.id, data)
-    setEditOpen(false)
-    fetchData()
-  }
-
   const handleDelete = async () => {
     if (!job || !confirm('Delete this job?')) return
     await jobsApi.delete(job.id)
@@ -68,7 +58,7 @@ export function JobDetail() {
           {job.description && <p className="text-sm text-gray-500">{job.description}</p>}
         </div>
         <Button icon={<Play className="w-4 h-4" />} loading={running} onClick={handleRun}>Run Now</Button>
-        <Button variant="secondary" icon={<Edit className="w-4 h-4" />} onClick={() => setEditOpen(true)}>Edit</Button>
+        <Button variant="secondary" icon={<Edit className="w-4 h-4" />} onClick={() => navigate(`/jobs/${job.id}/edit`)}>Edit</Button>
         <Button variant="danger" icon={<Trash2 className="w-4 h-4" />} onClick={handleDelete}>Delete</Button>
       </div>
 
@@ -139,9 +129,6 @@ export function JobDetail() {
         )}
       </Card>
 
-      <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit Job" size="lg">
-        <JobForm initial={job} onSubmit={handleEdit} onCancel={() => setEditOpen(false)} />
-      </Modal>
     </div>
   )
 }

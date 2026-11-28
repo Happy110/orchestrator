@@ -9,8 +9,10 @@ import { WorkflowEditor } from './pages/WorkflowEditor'
 import { Executions } from './pages/Executions'
 import { ExecutionDetail } from './pages/ExecutionDetail'
 import { Variables } from './pages/Variables'
+import { VariableFormPage } from './pages/VariableFormPage'
 import { Schedules } from './pages/Schedules'
-import { Credentials } from './pages/Credentials'
+import { ScheduleFormPage } from './pages/ScheduleFormPage'
+import { JobFormPage } from './pages/JobFormPage'
 import { Settings } from './pages/Settings'
 
 export default function App() {
@@ -25,14 +27,18 @@ export default function App() {
         <Route path="/" element={<Layout />}>
           <Route index element={<Dashboard />} />
           <Route path="jobs" element={<Jobs />} />
+          <Route path="jobs/new" element={<JobFormPage />} />
+          <Route path="jobs/:id/edit" element={<JobFormPage />} />
           <Route path="jobs/:id" element={<JobDetail />} />
           <Route path="workflows" element={<Workflows />} />
           <Route path="workflows/:id" element={<WorkflowDetail />} />
           <Route path="executions" element={<Executions />} />
           <Route path="executions/:id" element={<ExecutionDetail />} />
           <Route path="variables" element={<Variables />} />
+          <Route path="variables/new" element={<VariableFormPage />} />
+          <Route path="variables/:id/edit" element={<VariableFormPage />} />
           <Route path="schedules" element={<Schedules />} />
-          <Route path="credentials" element={<Credentials />} />
+          <Route path="schedules/new" element={<ScheduleFormPage />} />
           <Route path="settings" element={<Settings />} />
         </Route>
       </Routes>

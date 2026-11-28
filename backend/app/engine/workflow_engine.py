@@ -29,7 +29,7 @@ logger = get_logger(__name__)
 
 BLOCKING_STATES = {"failed", "cancelled", "skipped"}
 
-Plan = Tuple[List[str], Dict[str, Set[str]], Dict[str, int]]
+Plan = Tuple[List[str], Dict[str, Set[str]], Dict[str, Optional[int]], Dict[str, Optional[int]]]
 
 
 def serialize_workflow_execution(workflow_execution: WorkflowExecution) -> Dict[str, Any]:
@@ -77,14 +77,16 @@ class WorkflowEngine:
             self._tasks[workflow_execution_id] = task
         node_tasks: Dict["asyncio.Task[ExecutionStatus]", str] = {}
         node_executions: Dict[str, int] = {}
+        node_sub_wf_executions: Dict[str, int] = {}
         states: Dict[str, str] = {}
-        node_jobs: Dict[str, int] = {}
+        node_jobs: Dict[str, Optional[int]] = {}
+        node_workflows: Dict[str, Optional[int]] = {}
         errors: List[str] = []
         try:
             plan = self._start(workflow_execution_id)
             if plan is None:
                 return self._current_status(workflow_execution_id)
-            order, upstream, node_jobs = plan
+            order, upstream, node_jobs, node_workflows = plan
             states = {node: "pending" for node in order}
 
             while True:
@@ -98,21 +100,40 @@ class WorkflowEngine:
                         self._record_skipped(
                             workflow_execution_id,
                             node,
-                            node_jobs[node],
+                            node_jobs.get(node),
                             f"Skipped: upstream node(s) {', '.join(blocked)} did not succeed",
                         )
                     elif all(states[dep] == "success" for dep in dependencies):
-                        execution_id = self._create_node_execution(workflow_execution_id, node, node_jobs[node])
-                        if execution_id is None:
+                        job_id = node_jobs.get(node)
+                        wf_id = node_workflows.get(node)
+                        if job_id is not None:
+                            execution_id = self._create_node_execution(workflow_execution_id, node, job_id)
+                            if execution_id is None:
+                                states[node] = "failed"
+                                errors.append(f"Node '{node}': job {job_id} not found")
+                                continue
+                            states[node] = "running"
+                            node_executions[node] = execution_id
+                            node_task = asyncio.get_running_loop().create_task(
+                                executor.run_execution(execution_id),
+                                name=f"workflow-{workflow_execution_id}-node-{node}",
+                            )
+                        elif wf_id is not None:
+                            sub_wf_execution_id = self._create_sub_workflow_execution(wf_id, f"sub-workflow:{workflow_execution_id}")
+                            if sub_wf_execution_id is None:
+                                states[node] = "failed"
+                                errors.append(f"Node '{node}': workflow {wf_id} not found")
+                                continue
+                            states[node] = "running"
+                            node_sub_wf_executions[node] = sub_wf_execution_id
+                            node_task = asyncio.get_running_loop().create_task(
+                                self.run(sub_wf_execution_id),
+                                name=f"workflow-{workflow_execution_id}-subwf-{node}",
+                            )
+                        else:
                             states[node] = "failed"
-                            errors.append(f"Node '{node}': job {node_jobs[node]} not found")
+                            errors.append(f"Node '{node}': no job_id or workflow_id")
                             continue
-                        states[node] = "running"
-                        node_executions[node] = execution_id
-                        node_task = asyncio.get_running_loop().create_task(
-                            executor.run_execution(execution_id),
-                            name=f"workflow-{workflow_execution_id}-node-{node}",
-                        )
                         node_tasks[node_task] = node
 
                 if not node_tasks:
@@ -129,7 +150,7 @@ class WorkflowEngine:
             return status
         except asyncio.CancelledError:
             reason = self._cancel_reasons.pop(workflow_execution_id, None) or "Workflow cancelled"
-            await self._cancel_nodes(node_tasks, node_executions, reason)
+            await self._cancel_nodes(node_tasks, node_executions, node_sub_wf_executions, reason)
             for node, state in states.items():
                 if state == "pending":
                     self._record_skipped(workflow_execution_id, node, node_jobs.get(node), f"Skipped: {reason}")
@@ -137,7 +158,7 @@ class WorkflowEngine:
             return ExecutionStatus.CANCELLED
         except Exception as exc:  # noqa: BLE001
             logger.exception("Workflow execution crashed", extra={"workflow_execution_id": workflow_execution_id})
-            await self._cancel_nodes(node_tasks, node_executions, "Workflow aborted after an internal error")
+            await self._cancel_nodes(node_tasks, node_executions, node_sub_wf_executions, "Workflow aborted after an internal error")
             self._finish(workflow_execution_id, ExecutionStatus.FAILED, error_message=f"Internal error: {exc}")
             return ExecutionStatus.FAILED
         finally:
@@ -184,6 +205,7 @@ class WorkflowEngine:
         self,
         node_tasks: Dict["asyncio.Task[ExecutionStatus]", str],
         node_executions: Dict[str, int],
+        node_sub_wf_executions: Dict[str, int],
         reason: str,
     ) -> None:
         pending_tasks = [node_task for node_task in node_tasks if not node_task.done()]
@@ -192,6 +214,9 @@ class WorkflowEngine:
             execution_id = node_executions.get(node)
             if execution_id is not None:
                 executor.set_cancel_reason(execution_id, reason)
+            sub_wf_id = node_sub_wf_executions.get(node)
+            if sub_wf_id is not None:
+                self._cancel_reasons[sub_wf_id] = reason
             node_task.cancel()
         if pending_tasks:
             await asyncio.wait(pending_tasks, timeout=20)
@@ -220,6 +245,7 @@ class WorkflowEngine:
             order = topological_sort(nodes, edges)
             upstream = upstream_map(nodes, edges)
             node_jobs = {node.id: node.job_id for node in definition.nodes}
+            node_workflows = {node.id: node.workflow_id for node in definition.nodes}
 
             workflow_execution.status = ExecutionStatus.RUNNING
             workflow_execution.started_at = utcnow()
@@ -229,7 +255,15 @@ class WorkflowEngine:
                 "Workflow execution started",
                 extra={"workflow_execution_id": workflow_execution_id, "nodes": len(nodes)},
             )
-            return order, upstream, node_jobs
+            return order, upstream, node_jobs, node_workflows
+
+    def _create_sub_workflow_execution(self, workflow_id: int, triggered_by: str) -> Optional[int]:
+        with SessionLocal() as db:
+            workflow = db.get(Workflow, workflow_id)
+            if workflow is None:
+                return None
+            wf_execution = self.create_execution(db, workflow, triggered_by)
+            return wf_execution.id
 
     def _create_node_execution(self, workflow_execution_id: int, node: str, job_id: int) -> Optional[int]:
         with SessionLocal() as db:

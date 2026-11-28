@@ -17,9 +17,27 @@ class NodePosition(BaseModel):
 
 class WorkflowNode(BaseModel):
     id: str = Field(..., min_length=1, max_length=100)
-    job_id: int = Field(..., ge=1)
+    # Exactly one of job_id or workflow_id must be set
+    job_id: Optional[int] = Field(None, ge=1)
+    job_name: Optional[str] = Field(None, max_length=255)
+    workflow_id: Optional[int] = Field(None, ge=1)
+    workflow_name: Optional[str] = Field(None, max_length=255)
+    node_type: Optional[str] = Field(None, max_length=32)   # 'job' | 'workflow'
     label: Optional[str] = Field(None, max_length=255)
     position: NodePosition = Field(default_factory=NodePosition)
+
+    @model_validator(mode="after")
+    def _check_target(self) -> "WorkflowNode":
+        has_job = self.job_id is not None
+        has_wf  = self.workflow_id is not None
+        if not has_job and not has_wf:
+            raise ValueError("Each node must have either 'job_id' or 'workflow_id'")
+        if has_job and has_wf:
+            raise ValueError("A node cannot have both 'job_id' and 'workflow_id'")
+        # Normalise node_type
+        if self.node_type is None:
+            self.node_type = "workflow" if has_wf else "job"
+        return self
 
 
 class WorkflowEdge(BaseModel):

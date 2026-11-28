@@ -10,7 +10,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { workflowsApi } from '../api/workflows'
 import { jobsApi } from '../api/jobs'
 import { WorkflowBuilder } from '../components/WorkflowBuilder'
-import type { Job, WorkflowDefinition } from '../types'
+import type { Job, Workflow, WorkflowDefinition } from '../types'
 import {
   ArrowLeft, Play, GitBranch, Loader2, CheckCircle2, AlertCircle,
 } from 'lucide-react'
@@ -21,6 +21,7 @@ export function WorkflowEditor() {
   const isNew     = !id || id === 'new'
 
   const [jobs, setJobs]           = useState<Job[]>([])
+  const [workflows, setWorkflows] = useState<Workflow[]>([])
   const [loading, setLoading]     = useState(!isNew)
   const [running, setRunning]     = useState(false)
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
@@ -40,6 +41,10 @@ export function WorkflowEditor() {
   useEffect(() => {
     const tasks: Promise<unknown>[] = [
       jobsApi.list({ size: 200 }).then(j => setJobs(j.items)),
+      workflowsApi.list({ size: 200 }).then(w => {
+        // exclude the current workflow from the palette to avoid self-reference
+        setWorkflows(w.items.filter(w => isNew || w.id !== Number(id)))
+      }),
     ]
     if (!isNew && id) {
       tasks.push(
@@ -244,9 +249,11 @@ export function WorkflowEditor() {
       <div className="flex-1 overflow-hidden">
         <WorkflowBuilder
           jobs={jobs}
+          workflows={workflows}
           initial={definition}
           onSave={handleSave}
           onRun={!isNew && workflowId ? handleRun : undefined}
+          canSave={name.trim().length > 0}
           fullScreen
         />
       </div>
