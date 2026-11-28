@@ -8,14 +8,51 @@ echo "  Orchestrator - Job Scheduling Platform"
 echo "============================================"
 echo
 
-# Check Python
+# ----------------------------------------------------------------
+# Read server config from orchestrator.yaml (requires python3 or yq)
+# Falls back to safe defaults if neither is available
+# ----------------------------------------------------------------
+SERVER_HOST="127.0.0.1"
+SERVER_PORT=8000
+SERVER_RELOAD="false"
+SERVER_WORKERS=1
+
+YAML="$SCRIPT_DIR/orchestrator.yaml"
+if [ -f "$YAML" ] && command -v python3 &>/dev/null; then
+    _yaml_val() {
+        python3 -c "
+import yaml, sys
+try:
+    with open('$YAML') as f:
+        d = yaml.safe_load(f) or {}
+    keys = sys.argv[1].split('.')
+    v = d
+    for k in keys:
+        v = v.get(k, {})
+    if v and v != {}:
+        print(str(v))
+except Exception:
+    pass
+" "$1" 2>/dev/null
+    }
+    _h=$(_yaml_val server.host);    [ -n "$_h" ] && SERVER_HOST="$_h"
+    _p=$(_yaml_val server.port);    [ -n "$_p" ] && SERVER_PORT="$_p"
+    _r=$(_yaml_val server.reload);  [ -n "$_r" ] && SERVER_RELOAD="$_r"
+    _w=$(_yaml_val server.workers); [ -n "$_w" ] && SERVER_WORKERS="$_w"
+fi
+
+RELOAD_FLAG=""
+[ "$SERVER_RELOAD" = "true" ] && RELOAD_FLAG="--reload"
+
+# ----------------------------------------------------------------
+# Check prerequisites
+# ----------------------------------------------------------------
 if ! command -v python3 &>/dev/null; then
     echo "[ERROR] Python 3 not found. Install Python 3.10+ from https://python.org"
     exit 1
 fi
 echo "[OK] Python found: $(python3 --version)"
 
-# Check Node
 if ! command -v node &>/dev/null; then
     echo "[ERROR] Node.js not found. Install Node.js 18+ from https://nodejs.org"
     exit 1
@@ -56,8 +93,12 @@ alembic upgrade head
 echo "[OK] Database migrations complete"
 
 # Start backend in background
-echo "Starting backend server (http://localhost:8000)..."
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload &
+echo "Starting backend server (http://${SERVER_HOST}:${SERVER_PORT})..."
+uvicorn app.main:app \
+    --host "$SERVER_HOST" \
+    --port "$SERVER_PORT" \
+    --workers "$SERVER_WORKERS" \
+    $RELOAD_FLAG &
 BACKEND_PID=$!
 echo "[OK] Backend started (PID: $BACKEND_PID)"
 
@@ -66,7 +107,6 @@ echo "--- Setting up frontend ---"
 
 cd "$SCRIPT_DIR/frontend"
 
-# Install Node dependencies
 if [ ! -d "node_modules" ]; then
     echo "Installing Node.js dependencies (this may take a minute)..."
     npm install
@@ -77,13 +117,12 @@ fi
 
 echo
 echo "============================================"
-echo "  Starting frontend dev server..."
-echo "  Backend:  http://localhost:8000"
+echo "  Orchestrator is starting up"
+echo "  Backend:  http://${SERVER_HOST}:${SERVER_PORT}"
 echo "  Frontend: http://localhost:5173"
-echo "  API Docs: http://localhost:8000/docs"
+echo "  API Docs: http://${SERVER_HOST}:${SERVER_PORT}/docs"
+echo "  Press Ctrl+C to stop all servers."
 echo "============================================"
-echo
-echo "Press Ctrl+C to stop all servers."
 echo
 
 # Trap to kill backend when script exits

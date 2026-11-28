@@ -9,6 +9,9 @@ const titles: Record<string, string> = {
   '/executions': 'Executions',
   '/schedules': 'Schedules',
   '/variables': 'Variables',
+  '/credentials': 'Credential Vault',
+  '/settings': 'Settings',
+  '/audit-log': 'Audit Log',
 }
 
 export function Layout() {

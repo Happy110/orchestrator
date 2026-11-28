@@ -1,0 +1,144 @@
+# =============================================================================
+# Orchestrator Platform — Master Configuration File
+# =============================================================================
+# This file is the single source of truth for all configurable settings.
+# Changes take effect on the next application restart.
+#
+# Priority (highest wins):
+#   1. Environment variables  (best for CI / Docker / secrets managers)
+#   2. backend/.env file      (legacy / convenience)
+#   3. This file              (recommended for local and server config)
+#   4. Built-in defaults
+#
+# Env-var equivalents are listed next to each key so you can override
+# individual settings without editing this file.
+# =============================================================================
+
+
+# =============================================================================
+# SERVER
+# Controls how uvicorn (the ASGI server) binds and runs.
+# =============================================================================
+server:
+  host: "127.0.0.1"    # ENV: SERVER_HOST   — bind address. Use 0.0.0.0 to expose on network
+  port: 8000            # ENV: SERVER_PORT   — HTTP port
+  reload: false         # ENV: SERVER_RELOAD — hot-reload on file change (dev only; sets workers=1)
+  workers: 1            # ENV: SERVER_WORKERS — uvicorn worker processes (use >1 for prod; incompatible with reload)
+
+
+# =============================================================================
+# DATABASE
+# SQLite (default, zero-config) or PostgreSQL for production.
+# =============================================================================
+database:
+  # ENV: DATABASE_URL
+  # SQLite  (relative path resolved from backend/):
+  url: "sqlite:///./orchestrator.db"
+  # PostgreSQL example:
+  # url: "postgresql://user:password@localhost:5432/orchestrator"
+  # PostgreSQL with SSL:
+  # url: "postgresql://user:password@db-host:5432/orchestrator?sslmode=require"
+
+  pool_size: 5          # ENV: DB_POOL_SIZE    — connection pool size (ignored for SQLite)
+  max_overflow: 10      # ENV: DB_MAX_OVERFLOW — extra connections above pool_size
+  echo: false           # ENV: DB_ECHO         — log every SQL statement (dev debugging)
+
+
+# =============================================================================
+# SCHEDULER
+# APScheduler-based trigger engine that fires jobs on cron/interval schedules.
+# =============================================================================
+scheduler:
+  enabled: true         # ENV: SCHEDULER_ENABLED     — set false to disable all automatic triggers
+  max_workers: 4        # ENV: SCHEDULER_MAX_WORKERS — max concurrent job executions
+                        #   Higher values allow more parallelism but consume more resources.
+                        #   Recommended: number of CPU cores.
+  timezone: "UTC"       # ENV: SCHEDULER_TIMEZONE    — base timezone for cron schedules
+                        #   Examples: "UTC", "America/New_York", "Asia/Kolkata"
+
+
+# =============================================================================
+# EXECUTION
+# Controls how individual job runs behave.
+# =============================================================================
+execution:
+  timeout: 3600         # ENV: EXECUTION_TIMEOUT         — default max seconds per execution
+                        #   Jobs can override this per-job. 0 = unlimited (not recommended).
+  max_output_chars: 1000000  # ENV: MAX_OUTPUT_CHARS — max characters captured per execution
+                        #   Larger values use more memory; truncation happens at this limit.
+  retry_delay: 60       # ENV: DEFAULT_RETRY_DELAY       — seconds between automatic retries
+  retention_days: 30    # ENV: EXECUTION_RETENTION_DAYS  — delete executions older than N days
+                        #   Set to 0 to keep forever.
+
+
+# =============================================================================
+# SECURITY
+# Encryption for credentials and variables, CORS for the frontend.
+# =============================================================================
+security:
+  # ENV: SECRET_KEY
+  # Used to derive the Fernet encryption key for secrets.
+  # IMPORTANT: Set a strong random value before storing any real secrets.
+  #   Generate one: python -c "import secrets; print(secrets.token_hex(32))"
+  secret_key: "change-me-in-production"
+
+  # ENV: ENCRYPTION_KEY
+  # Optional Fernet key (base64-url-encoded 32-byte key) for credential encryption.
+  # If empty, the key is derived from secret_key.
+  # Rotate by re-encrypting existing credentials and setting a new key here.
+  encryption_key: ""
+
+  # ENV: CORS_ORIGINS
+  # Comma-separated list of allowed frontend origins.
+  # In production: set to your actual domain, e.g. "https://orchestrator.example.com"
+  cors_origins: "http://localhost:5173,http://127.0.0.1:5173"
+
+
+# =============================================================================
+# LOGGING
+# Structured logging configuration.
+# =============================================================================
+logging:
+  level: "INFO"         # ENV: LOG_LEVEL  — DEBUG | INFO | WARNING | ERROR | CRITICAL
+  format: "text"        # ENV: LOG_FORMAT — "text" (human-readable) | "json" (structured, for log aggregators)
+  file: ""              # ENV: LOG_FILE   — write logs to this file path in addition to stdout
+                        #   Leave empty for stdout-only.
+
+
+# =============================================================================
+# MONITORING
+# System health metrics endpoint (/api/v1/monitoring/*).
+# =============================================================================
+monitoring:
+  metrics_interval: 5   # ENV: MONITORING_METRICS_INTERVAL — seconds between metric refreshes
+  disk_path: "/"        # ENV: MONITORING_DISK_PATH        — filesystem path to monitor for disk usage
+                        #   Windows example: "C:\\"
+
+
+# =============================================================================
+# CREDENTIALS
+# Encrypted credential vault configuration.
+# =============================================================================
+credentials:
+  max_per_service: 50   # ENV: CREDENTIALS_MAX_PER_SERVICE — cap stored credentials per service type
+
+
+# =============================================================================
+# FRONTEND
+# How the backend serves the React SPA.
+# =============================================================================
+frontend:
+  serve: true           # ENV: SERVE_FRONTEND   — serve built frontend from FastAPI (production mode)
+                        #   Set false when using a separate web server (nginx etc.) for the frontend.
+  dist_dir: "../frontend/dist"  # ENV: FRONTEND_DIST_DIR — path to the built React app
+
+
+# =============================================================================
+# RUNNERS
+# Where job workspaces and Python venvs are created.
+# =============================================================================
+runners:
+  workspace_dir: "./workspace"  # Working directory root for file-based jobs
+  venv_base_dir: "./venvs"      # Python virtual environments for Python-type jobs
+  # shell_executable: ""        # Override default shell (/bin/bash on Linux, cmd on Windows)
+  # powershell_executable: ""   # Override PowerShell path (e.g. /usr/bin/pwsh on Linux)

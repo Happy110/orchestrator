@@ -1,8 +1,8 @@
 """Variable endpoints. Secret values are never returned by the API."""
 
-from typing import List, Optional
+from typing import Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Body, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -51,3 +51,23 @@ def update_variable(variable_id: int, payload: VariableUpdate, db: Session = Dep
 def delete_variable(variable_id: int, db: Session = Depends(get_db)) -> Response:
     variable_service.delete_variable(db, variable_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete(
+    "",
+    status_code=status.HTTP_200_OK,
+    summary="Bulk delete variables",
+)
+def bulk_delete_variables(
+    ids: List[int] = Body(..., description="List of variable IDs to delete"),
+    db: Session = Depends(get_db),
+) -> Dict[str, int]:
+    from app.models.variable import Variable
+    count = 0
+    for vid in ids:
+        obj = db.get(Variable, vid)
+        if obj:
+            db.delete(obj)
+            count += 1
+    db.commit()
+    return {"deleted": count}

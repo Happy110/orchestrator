@@ -9,4 +9,6 @@ export const executionsApi = {
   get: (id: number) => client.get<Execution>(`/executions/${id}`).then(r => r.data),
   cancel: (id: number) => client.post(`/executions/${id}/cancel`).then(r => r.data),
   retry: (id: number) => client.post(`/executions/${id}/retry`).then(r => r.data),
+  bulkDelete: (ids: number[]) =>
+    client.delete<{ deleted: number }>('/executions', { data: ids }).then(r => r.data),
 }

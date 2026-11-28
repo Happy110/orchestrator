@@ -5,3 +5,123 @@
 body {
   @apply bg-gray-50 text-gray-900;
 }
+
+/* ── Page transition animations ── */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0);   }
+}
+main > * { animation: page-in 0.2s ease both; }
+
+/* Sidebar width transition */
+aside { transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+
+/* ═══════════════════════════════════════
+   DARK MODE  —  Slate-based warm palette
+   bg base:    #0f1623   (deep navy-slate)
+   surface:    #182032   (card / panel)
+   surface-2:  #1e2a3f   (table header, secondary)
+   border:     #2a3a54   (borders)
+   border-2:   #344763   (hover / emphasis borders)
+   text-hi:    #e8edf5   (primary text)
+   text-mid:   #9baac0   (secondary text)
+   text-lo:    #5a6a85   (placeholder / muted)
+   accent:     #6366f1   (indigo — unchanged)
+═══════════════════════════════════════ */
+
+html.dark { color-scheme: dark; }
+
+html.dark body {
+  background-color: #0f1623;
+  color: #e8edf5;
+}
+
+/* ── Surfaces ── */
+html.dark .bg-white    { background-color: #182032 !important; }
+html.dark .bg-gray-50  { background-color: #0f1623 !important; }
+html.dark .bg-gray-100 { background-color: #1e2a3f !important; }
+html.dark .bg-gray-200 { background-color: #2a3a54 !important; }
+
+/* ── Borders ── */
+html.dark .border-gray-100 { border-color: #1e2a3f !important; }
+html.dark .border-gray-200 { border-color: #2a3a54 !important; }
+html.dark .border-gray-300 { border-color: #344763 !important; }
+
+/* ── Text ── */
+html.dark .text-gray-900 { color: #e8edf5 !important; }
+html.dark .text-gray-800 { color: #cdd7e8 !important; }
+html.dark .text-gray-700 { color: #9baac0 !important; }
+html.dark .text-gray-600 { color: #7a8da8 !important; }
+html.dark .text-gray-500 { color: #5a6a85 !important; }
+html.dark .text-gray-400 { color: #3f5070 !important; }
+
+/* ── Hover states ── */
+html.dark .hover\:bg-gray-50:hover  { background-color: #1e2a3f !important; }
+html.dark .hover\:bg-gray-100:hover { background-color: #1e2a3f !important; }
+html.dark .hover\:bg-gray-200:hover { background-color: #2a3a54 !important; }
+
+/* ── Accent tints ── */
+html.dark .bg-indigo-50          { background-color: rgba(99,102,241,0.14)  !important; }
+html.dark .hover\:bg-indigo-50\:hover { background-color: rgba(99,102,241,0.2)  !important; }
+
+/* ── Status / semantic tints ── */
+html.dark .bg-emerald-50 { background-color: rgba(16,185,129,0.12) !important; }
+html.dark .bg-green-50   { background-color: rgba(34,197,94,0.12)  !important; }
+html.dark .bg-amber-50   { background-color: rgba(245,158,11,0.12) !important; }
+html.dark .bg-yellow-50  { background-color: rgba(234,179,8,0.12)  !important; }
+html.dark .bg-red-50     { background-color: rgba(239,68,68,0.12)  !important; }
+html.dark .bg-rose-50    { background-color: rgba(244,63,94,0.12)  !important; }
+html.dark .bg-blue-50    { background-color: rgba(59,130,246,0.12) !important; }
+html.dark .bg-violet-50  { background-color: rgba(139,92,246,0.12) !important; }
+html.dark .bg-purple-50  { background-color: rgba(168,85,247,0.12) !important; }
+html.dark .bg-teal-50    { background-color: rgba(20,184,166,0.12) !important; }
+html.dark .bg-sky-50     { background-color: rgba(14,165,233,0.12) !important; }
+
+/* ── Badge text — keep readable on dark tinted backgrounds ── */
+html.dark .text-emerald-700 { color: #34d399 !important; }
+html.dark .text-green-700   { color: #4ade80 !important; }
+html.dark .text-amber-700   { color: #fbbf24 !important; }
+html.dark .text-yellow-700  { color: #facc15 !important; }
+html.dark .text-red-700     { color: #f87171 !important; }
+html.dark .text-rose-700    { color: #fb7185 !important; }
+html.dark .text-blue-700    { color: #60a5fa !important; }
+html.dark .text-indigo-700  { color: #818cf8 !important; }
+html.dark .text-violet-700  { color: #a78bfa !important; }
+html.dark .text-purple-700  { color: #c084fc !important; }
+html.dark .text-teal-700    { color: #2dd4bf !important; }
+
+/* ── Inputs & selects ── */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #1e2a3f !important;
+  border-color:     #2a3a54 !important;
+  color:            #e8edf5 !important;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder { color: #3f5070 !important; }
+html.dark select option { background-color: #182032; }
+
+/* ── Focus rings ── */
+html.dark .focus\:ring-indigo-500:focus { --tw-ring-color: rgba(99,102,241,0.5); }
+
+/* ── Shadows ── */
+html.dark .shadow-sm { box-shadow: 0 1px 4px  rgba(0,0,0,0.5)  !important; }
+html.dark .shadow-md { box-shadow: 0 4px 14px rgba(0,0,0,0.5)  !important; }
+html.dark .shadow-lg { box-shadow: 0 8px 28px rgba(0,0,0,0.55) !important; }
+html.dark .shadow-xl { box-shadow: 0 16px 40px rgba(0,0,0,0.6) !important; }
+
+/* ── Ring / outline tints ── */
+html.dark .ring-emerald-100 { --tw-ring-color: rgba(16,185,129,0.2) !important; }
+html.dark .ring-amber-100   { --tw-ring-color: rgba(245,158,11,0.2) !important; }
+html.dark .ring-rose-100    { --tw-ring-color: rgba(244,63,94,0.2)  !important; }
+html.dark .ring-indigo-200  { --tw-ring-color: rgba(99,102,241,0.2) !important; }
+
+/* ── Scrollbar (webkit) ── */
+html.dark ::-webkit-scrollbar        { width: 8px; height: 8px; }
+html.dark ::-webkit-scrollbar-track  { background: #0f1623; }
+html.dark ::-webkit-scrollbar-thumb  { background: #2a3a54; border-radius: 4px; }
+html.dark ::-webkit-scrollbar-thumb:hover { background: #344763; }
+
+/* ── Code blocks ── */
+html.dark code { background-color: #1e2a3f !important; color: #9baac0 !important; }

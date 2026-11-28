@@ -1,6 +1,6 @@
 """Job endpoints."""
 
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Body, Depends, Query, Response, status
 from fastapi.concurrency import run_in_threadpool
@@ -117,3 +117,26 @@ def clone_job(
 ) -> JobRead:
     clone = job_service.clone_job(db, job_id, payload.name if payload else None)
     return job_service.to_read(db, clone)
+
+
+@router.delete(
+    "",
+    status_code=status.HTTP_200_OK,
+    summary="Bulk delete jobs",
+)
+async def bulk_delete_jobs(
+    ids: List[int] = Body(..., description="List of job IDs to delete"),
+    force: bool = Query(False),
+    db: Session = Depends(get_db),
+) -> Dict[str, int]:
+    count = 0
+    from app.models.job import Job as _Job
+    for job_id in ids:
+        job = db.get(_Job, job_id)
+        if job:
+            if force:
+                for eid in job_service.active_execution_ids(db, job_id):
+                    await executor.cancel(eid, "Cancelled: job deleted")
+            job_service.delete_job(db, job_id, force=force)
+            count += 1
+    return {"deleted": count}

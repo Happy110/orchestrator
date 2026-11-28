@@ -12,4 +12,6 @@ export const jobsApi = {
   delete: (id: number) => client.delete(`/jobs/${id}`),
   run: (id: number) => client.post(`/jobs/${id}/run`).then(r => r.data),
   clone: (id: number) => client.post<Job>(`/jobs/${id}/clone`).then(r => r.data),
+  bulkDelete: (ids: number[]) =>
+    client.delete<{ deleted: number }>('/jobs?force=true', { data: ids }).then(r => r.data),
 }

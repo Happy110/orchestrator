@@ -22,8 +22,10 @@ export interface Job {
 
 export interface Schedule {
   id: number
-  job_id: number
-  job_name?: string
+  job_id?: number | null
+  workflow_id?: number | null
+  target_type: string        // 'job' | 'workflow'
+  target_name?: string | null
   cron_expression?: string
   interval_seconds?: number
   start_date?: string
@@ -32,6 +34,9 @@ export interface Schedule {
   is_enabled: boolean
   next_run?: string
   last_run?: string
+  description?: string
+  created_at?: string
+  updated_at?: string
 }
 
 export interface WorkflowNode {

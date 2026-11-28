@@ -1,8 +1,8 @@
 """Schedule endpoints."""
 
-from typing import List, Optional
+from typing import Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Body, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -80,3 +80,23 @@ def enable_schedule(schedule_id: int, db: Session = Depends(get_db)) -> Schedule
 @router.post("/{schedule_id}/disable", response_model=ScheduleRead, summary="Disable a schedule")
 def disable_schedule(schedule_id: int, db: Session = Depends(get_db)) -> ScheduleRead:
     return schedule_service.to_read(schedule_service.disable_schedule(db, schedule_id))
+
+
+@router.delete(
+    "",
+    status_code=status.HTTP_200_OK,
+    summary="Bulk delete schedules",
+)
+def bulk_delete_schedules(
+    ids: List[int] = Body(..., description="List of schedule IDs to delete"),
+    db: Session = Depends(get_db),
+) -> Dict[str, int]:
+    from app.models.schedule import Schedule
+    count = 0
+    for sid in ids:
+        obj = db.get(Schedule, sid)
+        if obj:
+            db.delete(obj)
+            count += 1
+    db.commit()
+    return {"deleted": count}

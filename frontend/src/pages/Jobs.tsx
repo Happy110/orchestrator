@@ -19,6 +19,8 @@ export function Jobs() {
   const [loading, setLoading] = useState(true)
   const [createOpen, setCreateOpen] = useState(false)
   const [runningId, setRunningId] = useState<number | null>(null)
+  const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [bulkDeleting, setBulkDeleting] = useState(false)
 
   const pageSize = 20
 
@@ -58,6 +60,27 @@ export function Jobs() {
     fetchJobs()
   }
 
+  const toggleSelect = (id: number) => {
+    setSelected(s => {
+      const n = new Set(s)
+      n.has(id) ? n.delete(id) : n.add(id)
+      return n
+    })
+  }
+
+  const handleBulkDelete = async () => {
+    if (selected.size === 0) return
+    if (!confirm(`Delete ${selected.size} job(s)? This cannot be undone.`)) return
+    setBulkDeleting(true)
+    try {
+      await jobsApi.bulkDelete(Array.from(selected))
+      setSelected(new Set())
+      fetchJobs()
+    } finally {
+      setBulkDeleting(false)
+    }
+  }
+
   const typeColors: Record<string, 'indigo' | 'purple' | 'blue' | 'green' | 'yellow'> = {
     command: 'indigo', shell: 'purple', python: 'blue', powershell: 'green', batch: 'yellow',
   }
@@ -66,7 +89,7 @@ export function Jobs() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <input
@@ -76,7 +99,19 @@ export function Jobs() {
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </div>
-        <Button icon={<Plus className="w-4 h-4" />} onClick={() => setCreateOpen(true)}>New Job</Button>
+        <div className="flex items-center gap-2">
+          {selected.size > 0 && (
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={handleBulkDelete}
+              loading={bulkDeleting}
+            >
+              Delete {selected.size} selected
+            </Button>
+          )}
+          <Button icon={<Plus className="w-4 h-4" />} onClick={() => setCreateOpen(true)}>New Job</Button>
+        </div>
       </div>
 
       <Card padding={false}>
@@ -91,6 +126,14 @@ export function Jobs() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-200 bg-gray-50">
+                <th className="px-4 py-3 w-8">
+                  <input
+                    type="checkbox"
+                    checked={selected.size === jobs.length && jobs.length > 0}
+                    onChange={e => setSelected(e.target.checked ? new Set(jobs.map(j => j.id)) : new Set())}
+                    className="rounded"
+                  />
+                </th>
                 {['Name', 'Type', 'Status', 'Actions'].map(h => (
                   <th key={h} className="text-left px-4 py-3 font-medium text-gray-600">{h}</th>
                 ))}
@@ -98,7 +141,19 @@ export function Jobs() {
             </thead>
             <tbody>
               {jobs.map(job => (
-                <tr key={job.id} className="border-b border-gray-100 hover:bg-gray-50 cursor-pointer" onClick={() => navigate(`/jobs/${job.id}`)}>
+                <tr
+                  key={job.id}
+                  className="border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
+                  onClick={() => navigate(`/jobs/${job.id}`)}
+                >
+                  <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      checked={selected.has(job.id)}
+                      onChange={() => toggleSelect(job.id)}
+                      className="rounded"
+                    />
+                  </td>
                   <td className="px-4 py-3">
                     <p className="font-medium text-gray-900">{job.name}</p>
                     {job.description && <p className="text-xs text-gray-500 truncate max-w-xs">{job.description}</p>}

@@ -1,9 +1,10 @@
 """Execution endpoints."""
 
-from datetime import datetime
-from typing import List, Optional
+from datetime import datetime, timedelta
+from typing import Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Body, Depends, Query, Response, status
+from sqlalchemy import delete as sa_delete
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -94,3 +95,46 @@ async def retry_execution(execution_id: int, db: Session = Depends(get_db)) -> E
 @router.get("/{execution_id}/logs", response_model=ExecutionLogs, summary="Get stdout/stderr (live while running)")
 def get_execution_logs(execution_id: int, db: Session = Depends(get_db)) -> ExecutionLogs:
     return execution_service.get_logs(db, execution_id)
+
+
+@router.delete(
+    "/purge",
+    status_code=status.HTTP_200_OK,
+    summary="Purge old terminal executions",
+)
+def purge_executions(
+    older_than_days: int = Query(30, ge=1, description="Delete terminal executions older than this many days"),
+    db: Session = Depends(get_db),
+) -> Dict[str, int]:
+    from app.models.execution import Execution
+    from app.utils.datetime_utils import utcnow
+    cutoff = utcnow() - timedelta(days=older_than_days)
+    terminal = [ExecutionStatus.SUCCESS, ExecutionStatus.FAILED, ExecutionStatus.CANCELLED]
+    result = db.execute(
+        sa_delete(Execution).where(
+            Execution.status.in_(terminal),
+            Execution.finished_at <= cutoff,
+        )
+    )
+    db.commit()
+    return {"deleted": result.rowcount}
+
+
+@router.delete(
+    "",
+    status_code=status.HTTP_200_OK,
+    summary="Bulk delete executions",
+)
+def bulk_delete_executions(
+    ids: List[int] = Body(..., description="List of execution IDs to delete"),
+    db: Session = Depends(get_db),
+) -> Dict[str, int]:
+    from app.models.execution import Execution
+    count = 0
+    for eid in ids:
+        obj = db.get(Execution, eid)
+        if obj and obj.status.is_terminal:
+            db.delete(obj)
+            count += 1
+    db.commit()
+    return {"deleted": count}

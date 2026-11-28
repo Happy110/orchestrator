@@ -1,355 +1,231 @@
 # Orchestrator — Job Scheduling & Workflow Platform
 
-A lightweight, production-oriented job orchestration platform inspired by Prefect and Apache Airflow. Run shell commands, Python scripts, PowerShell, and batch files on schedules or manually — with a beautiful web UI and DAG-based workflow management.
+A production-ready job orchestration platform (like Prefect / Apache Airflow) with a
+visual web UI. Run shell commands, Python scripts, PowerShell, and batch files on
+schedules or manually — with encrypted credentials, DAG-based workflows, live log
+streaming, and an audit trail.
+
+> **Full documentation**: see the [`docs/`](docs/) folder.
 
 ---
 
-## Overview
+## At a Glance
 
-Orchestrator provides:
-- **Job management** — create, edit, clone, delete, and run jobs of multiple types
-- **Scheduling** — cron-based and interval-based scheduling with timezone support
-- **Workflow DAGs** — visual drag-and-drop dependency graphs between jobs
-- **Execution monitoring** — real-time status, stdout/stderr logs, cancel/retry controls
-- **Global variables & secrets** — encrypted variable storage usable across jobs
-- **REST API** — full API with auto-generated docs at `/docs`
-- **Real-time updates** — Server-Sent Events for live status changes
+| Feature | Description |
+|---------|-------------|
+| **Jobs** | Shell, Python, PowerShell, Batch, Command — any executable |
+| **Schedules** | Cron and interval triggers with timezone support |
+| **Workflows** | Visual DAG editor; jobs run in dependency order |
+| **Executions** | Live log streaming via SSE; cancel, retry, purge |
+| **Variables** | Global/project-scoped; Fernet-encrypted secrets |
+| **Credentials** | Encrypted vault for API keys, passwords, certificates |
+| **Monitoring** | CPU, RAM, disk, network gauges with health score |
+| **Audit Log** | Tamper-evident record of every action |
+| **REST API** | Full OpenAPI spec at `/docs` |
+| **Config** | Single `orchestrator.yaml` file — no .env juggling |
 
 ---
 
 ## Prerequisites
 
-| Requirement | Version | Download |
-|---|---|---|
-| Python | 3.10 or newer | https://python.org |
-| Node.js | 18 or newer | https://nodejs.org |
+| Tool | Minimum version | Download |
+|------|-----------------|----------|
+| Python | 3.10 | https://python.org |
+| Node.js | 18 | https://nodejs.org |
 
-No Docker required. Everything runs natively.
+No Docker. Everything runs natively.
 
 ---
 
-## Quick Start
+## Quick Start (60 seconds)
 
 ### Windows
-
-Double-click `start.bat` or run it from a terminal:
-
 ```bat
 start.bat
 ```
 
-This script will:
-1. Verify Python and Node.js are installed
-2. Create a Python virtual environment in `backend/.venv`
-3. Install all Python dependencies
-4. Copy `backend/.env.example` → `backend/.env` (first run only)
-5. Run database migrations (creates SQLite DB automatically)
-6. Start the backend API server in a new window (`http://localhost:8000`)
-7. Install frontend Node.js dependencies
-8. Start the frontend dev server (`http://localhost:5173`)
-
 ### Linux / macOS
-
 ```bash
-chmod +x start.sh
-./start.sh
+chmod +x start.sh && ./start.sh
 ```
 
-### Manual Setup (step by step)
-
-**Backend:**
-
-```bash
-cd backend
-
-# Create and activate virtual environment
-python3 -m venv .venv
-source .venv/bin/activate          # Linux/macOS
-# or: .venv\Scripts\activate.bat   # Windows
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Configure environment
-cp .env.example .env
-# Edit .env as needed
-
-# Run database migrations
-alembic upgrade head
-
-# Start the API server
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-```
-
-**Frontend** (in a separate terminal):
-
-```bash
-cd frontend
-
-# Install dependencies
-npm install
-
-# Start dev server
-npm run dev
-```
-
-**Access the app:**
-- UI: http://localhost:5173
-- API: http://localhost:8000
-- API Docs (Swagger): http://localhost:8000/docs
-- API Docs (ReDoc): http://localhost:8000/redoc
+The script installs all dependencies, runs DB migrations, and opens two servers:
+- **Frontend (dev):** http://localhost:5173
+- **Backend API:** http://localhost:8000
+- **Swagger UI:** http://localhost:8000/docs
 
 ---
 
 ## Configuration
 
-Edit `backend/.env` to configure the platform:
+All settings live in **`orchestrator.yaml`** at the project root.  
+The file is fully commented — open it and edit what you need:
 
-```env
-# Database (SQLite for dev, PostgreSQL for production)
-DATABASE_URL=sqlite:///./orchestrator.db
-# PostgreSQL example:
-# DATABASE_URL=postgresql://user:password@localhost:5432/orchestrator
+```yaml
+server:
+  host: "127.0.0.1"   # change to 0.0.0.0 to expose on network
+  port: 8000
 
-# Security — CHANGE THIS in production
-SECRET_KEY=change-me-in-production
+database:
+  url: "sqlite:///./orchestrator.db"
+  # PostgreSQL: "postgresql://user:pass@localhost:5432/orchestrator"
 
-# Application settings
-DEBUG=true
-LOG_LEVEL=INFO
+security:
+  secret_key: "change-me-in-production"   # ← MUST change before storing real secrets
 
-# Scheduler
-SCHEDULER_MAX_WORKERS=10
+scheduler:
+  max_workers: 4
 
-# Job execution timeout in seconds (default: 1 hour)
-EXECUTION_TIMEOUT=3600
-
-# Directory for Python job virtual environments
-VENV_BASE_DIR=./venvs
+logging:
+  level: "INFO"
+  format: "text"   # or "json" for log aggregators
 ```
 
-### Switching to PostgreSQL
-
-1. Install PostgreSQL and create a database
-2. Update `DATABASE_URL` in `.env`:
-   ```
-   DATABASE_URL=postgresql://user:password@localhost:5432/orchestrator
-   ```
-3. Run migrations: `alembic upgrade head`
+> Environment variables and `backend/.env` override YAML values.  
+> See [`docs/04_configuration.md`](docs/04_configuration.md) for the full reference.
 
 ---
 
-## Usage Guide
+## Manual Setup
 
-### Creating a Job
-
-1. Navigate to **Jobs** in the sidebar
-2. Click **New Job**
-3. Fill in:
-   - **Name** — unique job identifier
-   - **Job Type** — Command, Shell Script, Python Script, PowerShell, or Batch File
-   - **Command / Script Path** — the command to run or path to the script file
-   - **Working Directory** — optional directory to run from
-   - **Environment Variables** — key-value pairs injected at runtime
-   - **Timeout** — maximum execution time in seconds (0 = no limit)
-   - **Max Retries** — automatic retry count on failure
-4. Click **Create Job**
-5. Click the **Run** (▶) button to execute immediately
-
-**Job Type Examples:**
-
-| Type | Command/Script field |
-|---|---|
-| Command | `echo "Hello World"` |
-| Shell | `/home/user/scripts/backup.sh` |
-| Python | `/home/user/scripts/etl.py` |
-| PowerShell | `C:\scripts\report.ps1` |
-| Batch | `C:\scripts\deploy.bat` |
-
-### Creating a Schedule
-
-1. Navigate to **Schedules**
-2. Click **New Schedule**
-3. Select a job and enter a cron expression:
-   - `0 * * * *` — every hour
-   - `0 9 * * 1-5` — weekdays at 9:00 AM
-   - `*/15 * * * *` — every 15 minutes
-   - `0 0 * * *` — daily at midnight
-4. Set timezone (e.g., `UTC`, `America/New_York`, `Asia/Kolkata`)
-5. Toggle the schedule on/off with the toggle button
-
-### Creating a Workflow
-
-1. Navigate to **Workflows**
-2. Click **New Workflow**
-3. Enter a name and description, then click **Next: Build DAG**
-4. In the DAG builder:
-   - Select a job from the dropdown and click **Add Job** to add nodes
-   - Drag from one node's handle to another to create a dependency edge (source runs before target)
-   - Drag nodes to rearrange the layout
-5. Click **Save Workflow**
-6. Click **Run Workflow** to execute the entire DAG
-
-### Managing Variables
-
-1. Navigate to **Variables**
-2. Click **New Variable**
-3. Set name, value, type, and scope (Global or Project)
-4. Check **Encrypt value** for sensitive data (passwords, API keys)
-5. Encrypted values are stored using Fernet symmetric encryption and masked in the UI
-
-### Monitoring Executions
-
-- **Executions** page — full execution history with status filters
-- Click any execution row to see **detailed logs** (stdout/stderr), timing, exit code
-- Use **Cancel** to stop a running job
-- Use **Retry** to re-run a failed or cancelled job
-
----
-
-## Architecture Overview
-
-```
-Project/
-├── backend/                    # Python + FastAPI
-│   ├── app/
-│   │   ├── main.py             # FastAPI app entrypoint, lifespan setup
-│   │   ├── config.py           # Centralized config (pydantic-settings)
-│   │   ├── database.py         # SQLAlchemy engine and session
-│   │   ├── models/             # SQLAlchemy ORM models
-│   │   ├── schemas/            # Pydantic request/response schemas
-│   │   ├── api/v1/             # REST API route handlers
-│   │   ├── services/           # Business logic layer
-│   │   ├── engine/             # Scheduler + execution engine
-│   │   │   ├── scheduler.py    # APScheduler wrapper
-│   │   │   ├── executor.py     # Job dispatch and lifecycle management
-│   │   │   └── runners/        # Pluggable job runners (shell, python, command)
-│   │   └── utils/              # DAG, encryption, logging utilities
-│   ├── alembic/                # Database migrations
-│   └── requirements.txt
-│
-├── frontend/                   # React + TypeScript + Tailwind CSS
-│   ├── src/
-│   │   ├── App.tsx             # Router and route definitions
-│   │   ├── api/                # Axios API client modules per entity
-│   │   ├── components/         # Reusable UI components
-│   │   │   ├── ui/             # Design system primitives (Button, Card, Modal...)
-│   │   │   ├── Layout/         # Sidebar, Header, Layout wrapper
-│   │   │   ├── JobForm.tsx     # Job create/edit form
-│   │   │   ├── WorkflowBuilder # ReactFlow DAG editor
-│   │   │   └── ExecutionLog    # Real-time log viewer
-│   │   ├── pages/              # Route-level page components
-│   │   ├── hooks/              # Custom React hooks (SSE, jobs, executions)
-│   │   ├── store/              # Zustand global state
-│   │   └── types/              # TypeScript interfaces
-│   └── package.json
-│
-├── start.bat                   # Windows one-click startup
-├── start.sh                    # Linux/macOS one-click startup
-└── README.md
-```
-
-**Data flow:**
-1. User interacts with React UI
-2. Axios sends REST requests to FastAPI backend (`/api/v1/...`)
-3. API handlers call service layer (business logic)
-4. Services interact with SQLAlchemy models and the execution engine
-5. Executor spawns runners as subprocesses, captures output
-6. Status changes broadcast via SSE to connected frontend clients
-7. Frontend updates UI in real-time
-
----
-
-## Adding New Job Types
-
-1. Create a new runner in `backend/app/engine/runners/`:
-
-```python
-# backend/app/engine/runners/my_runner.py
-from .base import BaseRunner
-from app.models.job import Job
-from app.models.execution import Execution
-
-class MyRunner(BaseRunner):
-    async def run(self, job: Job, execution: Execution, variables: dict) -> tuple[int, str, str]:
-        # Build your command
-        cmd = build_my_command(job, variables)
-        # Execute and return (exit_code, stdout, stderr)
-        return await self._run_subprocess(cmd, job.working_dir, job.env_vars)
-```
-
-2. Register it in `backend/app/engine/executor.py`:
-
-```python
-from .runners.my_runner import MyRunner
-
-RUNNERS = {
-    "command": CommandRunner(),
-    "shell": ShellRunner(),
-    "python": PythonRunner(),
-    "my_type": MyRunner(),   # add this
-}
-```
-
-3. Add the new type to the `JobType` enum in `backend/app/models/job.py`:
-
-```python
-class JobType(str, enum.Enum):
-    shell = "shell"
-    python = "python"
-    command = "command"
-    powershell = "powershell"
-    batch = "batch"
-    my_type = "my_type"   # add this
-```
-
-4. Update the frontend type list in `frontend/src/components/JobForm.tsx`:
-
-```tsx
-const jobTypeOptions = [
-  { value: 'command', label: 'Command' },
-  // ...
-  { value: 'my_type', label: 'My Custom Type' },
-]
-```
-
-5. Create and run a migration:
+<details>
+<summary>Step-by-step (backend)</summary>
 
 ```bash
 cd backend
-alembic revision --autogenerate -m "add my_type job type"
+python -m venv .venv
+source .venv/bin/activate        # Linux/Mac
+# .venv\Scripts\activate.bat     # Windows
+pip install -r requirements.txt
 alembic upgrade head
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+</details>
+
+<details>
+<summary>Step-by-step (frontend)</summary>
+
+```bash
+cd frontend
+npm install
+npm run dev      # dev server on :5173
+# or:
+npm run build    # production build → frontend/dist/
+```
+</details>
+
+---
+
+## Project Structure
+
+```
+Project/
+├── orchestrator.yaml          ← MASTER CONFIG (edit this)
+├── start.bat                  ← Windows one-click start
+├── start.sh                   ← Linux/Mac one-click start
+│
+├── backend/
+│   ├── app/
+│   │   ├── config.py          ← reads orchestrator.yaml + .env
+│   │   ├── main.py            ← FastAPI app + lifespan
+│   │   ├── api/v1/            ← REST route handlers (one file per domain)
+│   │   ├── services/          ← business logic layer
+│   │   ├── models/            ← SQLAlchemy ORM models
+│   │   ├── schemas/           ← Pydantic request/response schemas
+│   │   ├── engine/            ← scheduler, executor, runners
+│   │   └── utils/             ← encryption, logging, DAG utilities
+│   ├── alembic/               ← database migrations
+│   └── requirements.txt
+│
+├── frontend/
+│   └── src/
+│       ├── pages/             ← route-level components
+│       ├── components/        ← reusable UI (Layout, JobForm, WorkflowBuilder…)
+│       ├── api/               ← typed Axios client modules
+│       └── store/             ← Zustand state (theme, sidebar, notifications)
+│
+├── docs/                      ← full documentation
+│   ├── index.md
+│   ├── 01_overview.md
+│   ├── 02_quickstart.md
+│   ├── 03_installation.md
+│   ├── 04_configuration.md    ← every config option
+│   ├── 05_user_manual.md
+│   ├── 06_file_reference.md   ← every file explained
+│   ├── 07_architecture.md     ← 5 architecture diagrams
+│   ├── 08_fma.md              ← Failure Mode Analysis
+│   ├── 09_deployment.md       ← production deployment
+│   └── 10_executable.md       ← .exe distribution guide
+│
+└── executable/                ← build a distributable .exe
+    ├── build.bat              ← Windows build script
+    ├── build.sh               ← Linux/Mac build script
+    ├── launcher.py            ← exe entry point
+    ├── orchestrator.spec      ← PyInstaller spec
+    └── README.md              ← exe build & distribution guide
 ```
 
 ---
 
-## API Reference Summary
+## Switching to PostgreSQL
 
-Base URL: `http://localhost:8000/api/v1`
+1. Create database: `CREATE DATABASE orchestrator;`
+2. Edit `orchestrator.yaml`:
+   ```yaml
+   database:
+     url: "postgresql://user:password@localhost:5432/orchestrator"
+   ```
+3. Restart — migrations run automatically.
 
+---
+
+## Building a Distributable .exe
+
+```bat
+cd executable
+build.bat
+```
+
+Produces `executable/dist/orchestrator/` — copy to any Windows machine (no Python/Node needed).  
+See [`executable/README.md`](executable/README.md) for full instructions.
+
+---
+
+## API Quick Reference
+
+Base URL: `http://localhost:8000/api/v1`  
 Interactive docs: `http://localhost:8000/docs`
 
 | Method | Endpoint | Description |
-|---|---|---|
-| GET | `/jobs` | List jobs (paginated, searchable) |
-| POST | `/jobs` | Create a job |
-| GET | `/jobs/{id}` | Get job details |
-| PUT | `/jobs/{id}` | Update a job |
-| DELETE | `/jobs/{id}` | Delete a job |
-| POST | `/jobs/{id}/run` | Run a job immediately |
-| POST | `/jobs/{id}/clone` | Clone a job |
-| GET | `/schedules` | List schedules |
-| POST | `/schedules` | Create a schedule |
-| POST | `/schedules/{id}/enable` | Enable a schedule |
-| POST | `/schedules/{id}/disable` | Disable a schedule |
-| GET | `/workflows` | List workflows |
-| POST | `/workflows` | Create a workflow |
+|--------|----------|-------------|
+| GET/POST | `/jobs` | List / create jobs |
+| POST | `/jobs/{id}/run` | Trigger a job |
+| GET/POST | `/schedules` | List / create schedules |
+| GET/POST | `/workflows` | List / create DAG workflows |
 | POST | `/workflows/{id}/run` | Run a workflow |
-| GET | `/executions` | List executions (filterable by status, job) |
-| GET | `/executions/{id}` | Get execution with logs |
+| GET | `/executions` | List executions (filter by status) |
 | POST | `/executions/{id}/cancel` | Cancel a running execution |
-| POST | `/executions/{id}/retry` | Retry a failed execution |
-| GET | `/variables` | List variables |
-| POST | `/variables` | Create a variable |
-| GET | `/dashboard/stats` | Dashboard statistics |
-| GET | `/events` | SSE stream for real-time updates |
+| GET/POST | `/variables` | Manage variables |
+| GET/POST | `/credentials` | Manage credentials |
+| GET | `/monitoring/metrics` | System health metrics |
+| GET | `/audit-logs` | Audit log |
+| GET | `/dashboard/stats` | Dashboard stats |
+| GET | `/events` | SSE stream (live updates) |
+| GET | `/health` | Health check |
+
+---
+
+## Documentation
+
+| Doc | Contents |
+|-----|----------|
+| [Overview](docs/01_overview.md) | Features, tech stack, requirements |
+| [Quickstart](docs/02_quickstart.md) | Up in 5 minutes |
+| [Installation](docs/03_installation.md) | Windows / Linux / Mac |
+| [Configuration](docs/04_configuration.md) | Every setting explained |
+| [User Manual](docs/05_user_manual.md) | Every UI page walkthrough |
+| [File Reference](docs/06_file_reference.md) | What every file does |
+| [Architecture](docs/07_architecture.md) | 5 diagrams (Logical, Technical, Deployment, E2E, FMA) |
+| [FMA](docs/08_fma.md) | Failure Mode Analysis |
+| [Deployment](docs/09_deployment.md) | Production setup |
+| [Executable](docs/10_executable.md) | Build & distribute .exe |
