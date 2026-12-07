@@ -27,8 +27,8 @@ function CalendarDropdown({
   }, [viewMonth])
 
   return (
-    <div className="absolute right-0 top-full mt-1 z-50 bg-white border border-[#d1d9e0] rounded-md shadow-[0_8px_24px_rgba(31,35,40,0.12)] w-[220px]">
-      <div className="px-3 py-2 border-b border-[#d1d9e0] bg-[#f6f8fa] flex items-center justify-between">
+    <div className="absolute right-0 top-full mt-1 z-50 bg-white dark:bg-[#2d333b] border border-[#d1d9e0] dark:border-[#444c56] rounded-md shadow-[0_8px_24px_rgba(31,35,40,0.12)] w-[220px]">
+      <div className="px-3 py-2 border-b border-[#d1d9e0] dark:border-[#444c56] bg-[#f6f8fa] dark:bg-[#22272e] flex items-center justify-between">
         <span className="text-xs font-semibold text-[#1f2328]">Filter dashboard by date</span>
         <button onClick={onClose} className="text-[#59636e] hover:text-[#1f2328]">
           <X className="w-3 h-3" />
@@ -113,7 +113,7 @@ export function Header({ title }: { title?: string }) {
   }
 
   return (
-    <header className="h-12 bg-[#f6f8fa] border-b border-[#d1d9e0] flex items-center justify-between px-4 flex-shrink-0">
+    <header className="h-12 bg-[#f6f8fa] dark:bg-[#22272e] border-b border-[#d1d9e0] dark:border-[#444c56] flex items-center justify-between px-4 flex-shrink-0">
       <h1 className="text-sm font-semibold text-[#1f2328]">
         {isDashboard && dashboardDate
           ? `Dashboard — ${format(dashboardDate, 'MMM d, yyyy')}`
@@ -155,13 +155,15 @@ export function Header({ title }: { title?: string }) {
           >
             <Bell className="w-4 h-4 text-[#59636e]" />
             {notifications.length > 0 && (
-              <span className="absolute top-0.5 right-0.5 w-2 h-2 bg-[#cf222e] rounded-full border border-[#f6f8fa]" />
+              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-0.5 bg-[#cf222e] rounded-full border border-[#f6f8fa] dark:border-[#22272e] text-white text-[9px] font-bold flex items-center justify-center">
+                {notifications.length > 9 ? '9+' : notifications.length}
+              </span>
             )}
           </button>
 
           {notifOpen && (
-            <div className="absolute right-0 mt-1 w-80 bg-white rounded-md border border-[#d1d9e0] z-50 overflow-hidden shadow-[0_8px_24px_rgba(31,35,40,0.12)]">
-              <div className="flex items-center justify-between px-3 py-2 border-b border-[#d1d9e0] bg-[#f6f8fa]">
+            <div className="absolute right-0 mt-1 w-80 bg-white dark:bg-[#2d333b] rounded-md border border-[#d1d9e0] dark:border-[#444c56] z-50 overflow-hidden shadow-[0_8px_24px_rgba(31,35,40,0.12)]">
+              <div className="flex items-center justify-between px-3 py-2 border-b border-[#d1d9e0] dark:border-[#444c56] bg-[#f6f8fa] dark:bg-[#22272e]">
                 <span className="font-semibold text-xs text-[#1f2328]">Notifications</span>
                 {notifications.length > 0 && (
                   <button onClick={() => notifications.forEach(n => removeNotification(n.id))}

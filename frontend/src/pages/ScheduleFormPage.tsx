@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { schedulesApi } from '../api/schedules'
 import { jobsApi } from '../api/jobs'
 import { workflowsApi } from '../api/workflows'
@@ -34,6 +34,8 @@ const DEFAULT_FORM: FormState = {
 
 export function ScheduleFormPage() {
   const navigate = useNavigate()
+  const { id } = useParams<{ id: string }>()
+  const isEdit = Boolean(id)
   const [jobs, setJobs] = useState<Job[]>([])
   const [workflows, setWorkflows] = useState<Workflow[]>([])
   const [loading, setLoading] = useState(true)
@@ -42,10 +44,35 @@ export function ScheduleFormPage() {
   const [formError, setFormError] = useState('')
 
   useEffect(() => {
-    Promise.all([jobsApi.list({ size: 200 }), workflowsApi.list({ size: 200 })]).then(([j, w]) => {
-      setJobs(j.items); setWorkflows(w.items); setLoading(false)
-    })
-  }, [])
+    if (isEdit) {
+      Promise.all([
+        schedulesApi.get(Number(id)),
+        jobsApi.list({ size: 200 }),
+        workflowsApi.list({ size: 200 }),
+      ]).then(([s, j, w]) => {
+        setJobs(j.items); setWorkflows(w.items)
+        const targetType: TargetType = s.workflow_id ? 'workflow' : 'job'
+        const triggerMode: 'cron' | 'interval' = s.cron_expression ? 'cron' : 'interval'
+        setForm({
+          targetType,
+          job_id: s.job_id ?? 0,
+          workflow_id: s.workflow_id ?? 0,
+          cron_expression: s.cron_expression ?? '',
+          interval_seconds: s.interval_seconds ? String(s.interval_seconds) : '',
+          triggerMode,
+          timezone: s.timezone ?? 'UTC',
+          start_date: s.start_date ? s.start_date.replace('Z', '').slice(0, 16) : '',
+          end_date: s.end_date ? s.end_date.replace('Z', '').slice(0, 16) : '',
+          is_enabled: s.is_enabled,
+        })
+        setLoading(false)
+      })
+    } else {
+      Promise.all([jobsApi.list({ size: 200 }), workflowsApi.list({ size: 200 })]).then(([j, w]) => {
+        setJobs(j.items); setWorkflows(w.items); setLoading(false)
+      })
+    }
+  }, [id, isEdit])
 
   const handleSave = async () => {
     setFormError('')
@@ -65,7 +92,11 @@ export function ScheduleFormPage() {
     if (form.end_date) payload.end_date = form.end_date
     setSaving(true)
     try {
-      await schedulesApi.create(payload as Parameters<typeof schedulesApi.create>[0])
+      if (isEdit) {
+        await schedulesApi.update(Number(id), payload as Parameters<typeof schedulesApi.update>[1])
+      } else {
+        await schedulesApi.create(payload as Parameters<typeof schedulesApi.create>[0])
+      }
       navigate('/schedules')
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
@@ -86,13 +117,13 @@ export function ScheduleFormPage() {
           <ArrowLeft className="w-3.5 h-3.5" /> Schedules
         </button>
         <span>/</span>
-        <span className="text-[#1f2328] font-semibold">New schedule</span>
+        <span className="text-[#1f2328] font-semibold">{isEdit ? 'Edit schedule' : 'New schedule'}</span>
       </div>
 
       <div className="flex gap-6 items-start">
       <div className="flex-1 min-w-0 bg-white border border-[#d1d9e0] rounded-md overflow-hidden">
         <div className="px-4 py-3 bg-[#f6f8fa] border-b border-[#d1d9e0]">
-          <h2 className="text-sm font-semibold text-[#1f2328]">Create a new schedule</h2>
+          <h2 className="text-sm font-semibold text-[#1f2328]">{isEdit ? 'Edit schedule' : 'Create a new schedule'}</h2>
           <p className="text-xs text-[#59636e] mt-0.5">Trigger a job or workflow automatically on a cron or interval.</p>
         </div>
 
@@ -174,7 +205,7 @@ export function ScheduleFormPage() {
         {/* Footer actions */}
         <div className="px-4 py-3 bg-[#f6f8fa] border-t border-[#d1d9e0] flex justify-end gap-2">
           <Button variant="secondary" onClick={() => navigate('/schedules')}>Cancel</Button>
-          <Button onClick={handleSave} loading={saving}>Create schedule</Button>
+          <Button onClick={handleSave} loading={saving}>{isEdit ? 'Save changes' : 'Create schedule'}</Button>
         </div>
       </div>
 

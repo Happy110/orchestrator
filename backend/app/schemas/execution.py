@@ -24,7 +24,7 @@ class ExecutionBrief(ORMModel):
 
 class ExecutionRead(ORMModel):
     id: int
-    job_id: int
+    job_id: Optional[int] = None
     job_name: Optional[str] = None
     job_type: Optional[JobType] = None
     workflow_execution_id: Optional[int] = None

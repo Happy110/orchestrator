@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { workflowsApi } from '../api/workflows'
 import { Button } from '../components/ui/Button'
-import { Spinner } from '../components/ui/Spinner'
 import type { Workflow } from '../types'
 import {
   Plus, Play, Trash2, GitBranch, Link2, Layers, Clock,
@@ -16,119 +15,121 @@ const TYPE_COLORS = [
 
 const RUNNING = new Set(['pending', 'running'])
 
-// ─── Workflow Row ─────────────────────────────────────────────────────────────
+function WorkflowRowSkeleton() {
+  return (
+    <>
+      {Array.from({ length: 4 }).map((_, i) => (
+        <tr key={i} className="border-b border-[#d1d9e0]">
+          <td className="px-5 py-4">
+            <div className="flex items-center gap-3">
+              <div className="animate-pulse bg-[#eff2f5] rounded-md w-9 h-9 flex-shrink-0" />
+              <div className="space-y-1.5">
+                <div className="animate-pulse bg-[#eff2f5] rounded h-3.5 w-36" />
+                <div className="animate-pulse bg-[#eff2f5] rounded h-3 w-24" />
+              </div>
+            </div>
+          </td>
+          {[1,2,3,4,5].map(j => (
+            <td key={j} className="px-4 py-4">
+              <div className="animate-pulse bg-[#eff2f5] rounded h-3.5 w-16" />
+            </td>
+          ))}
+        </tr>
+      ))}
+    </>
+  )
+}
+
 function WorkflowRow({
-  w,
-  colorCls,
-  onRun,
-  onAbort,
-  onToggle,
-  onDelete,
-  onEdit,
-  running,
-  toggling,
+  w, colorCls, onRun, onAbort, onToggle, onDelete, onEdit, running, toggling,
 }: {
-  w: Workflow
-  colorCls: string
-  onRun: () => void
-  onAbort: () => void
-  onToggle: () => void
-  onDelete: () => void
-  onEdit: () => void
-  running: boolean
-  toggling: boolean
+  w: Workflow; colorCls: string
+  onRun: () => void; onAbort: () => void; onToggle: () => void
+  onDelete: () => void; onEdit: () => void
+  running: boolean; toggling: boolean
 }) {
   const lastExec = w.last_execution
   const isRunning = lastExec && RUNNING.has(lastExec.status)
 
   return (
-    <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors group">
-      {/* Name */}
-      <td className="px-5 py-4">
+    <tr className="border-b border-[#d1d9e0] last:border-0 hover:bg-[#f6f8fa] transition-colors">
+      <td className="px-5 py-3.5">
         <div className="flex items-center gap-3">
-          <div className={`w-9 h-9 rounded-xl ${colorCls} flex items-center justify-center flex-shrink-0`}>
+          <div className={`w-9 h-9 rounded-md ${colorCls} flex items-center justify-center flex-shrink-0`}>
             <GitBranch className="w-4 h-4 text-white" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-gray-900">{w.name}</p>
+            <p className="text-sm font-semibold text-[#1f2328]">{w.name}</p>
             {w.description && (
-              <p className="text-xs text-gray-400 mt-0.5 max-w-xs truncate">{w.description}</p>
+              <p className="text-xs text-[#818b98] mt-0.5 max-w-xs truncate">{w.description}</p>
             )}
           </div>
         </div>
       </td>
 
-      {/* Status */}
-      <td className="px-4 py-4">
-        <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${
-          w.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'
+      <td className="px-4 py-3.5">
+        <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full ${
+          w.is_active ? 'bg-[#dafbe1] text-[#1f883d]' : 'bg-[#eff2f5] text-[#59636e]'
         }`}>
-          <span className={`w-1.5 h-1.5 rounded-full ${w.is_active ? 'bg-emerald-500' : 'bg-gray-400'}`} />
+          <span className={`w-1.5 h-1.5 rounded-full ${w.is_active ? 'bg-[#1f883d]' : 'bg-[#818b98]'}`} />
           {w.is_active ? 'Active' : 'Inactive'}
         </span>
       </td>
 
-      {/* Last execution */}
-      <td className="px-4 py-4">
+      <td className="px-4 py-3.5">
         {lastExec ? (
           <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full ${
-            lastExec.status === 'success' ? 'bg-emerald-50 text-emerald-700' :
-            lastExec.status === 'failed' ? 'bg-rose-50 text-rose-600' :
-            RUNNING.has(lastExec.status) ? 'bg-blue-50 text-blue-600' :
-            'bg-gray-100 text-gray-500'
+            lastExec.status === 'success' ? 'bg-[#dafbe1] text-[#1f883d]' :
+            lastExec.status === 'failed'  ? 'bg-[#ffebe9] text-[#cf222e]' :
+            RUNNING.has(lastExec.status)  ? 'bg-[#ddf4ff] text-[#0969da]' :
+            'bg-[#eff2f5] text-[#59636e]'
           }`}>
             {RUNNING.has(lastExec.status) && <Loader2 className="w-3 h-3 animate-spin" />}
             {lastExec.status}
           </span>
         ) : (
-          <span className="text-xs text-gray-300">Never run</span>
+          <span className="text-xs text-[#818b98]">Never run</span>
         )}
       </td>
 
-      {/* Nodes */}
-      <td className="px-4 py-4">
-        <div className="flex items-center gap-1.5 text-sm text-gray-700">
-          <Layers className="w-4 h-4 text-indigo-400" />
+      <td className="px-4 py-3.5">
+        <div className="flex items-center gap-1.5 text-sm text-[#1f2328]">
+          <Layers className="w-3.5 h-3.5 text-[#0969da]" />
           <span className="font-semibold">{w.definition.nodes.length}</span>
-          <span className="text-gray-400">nodes</span>
+          <span className="text-[#59636e] text-xs">nodes</span>
         </div>
       </td>
 
-      {/* Edges */}
-      <td className="px-4 py-4">
-        <div className="flex items-center gap-1.5 text-sm text-gray-700">
-          <Link2 className="w-4 h-4 text-purple-400" />
+      <td className="px-4 py-3.5">
+        <div className="flex items-center gap-1.5 text-sm text-[#1f2328]">
+          <Link2 className="w-3.5 h-3.5 text-[#8250df]" />
           <span className="font-semibold">{w.definition.edges.length}</span>
-          <span className="text-gray-400">deps</span>
+          <span className="text-[#59636e] text-xs">deps</span>
         </div>
       </td>
 
-      {/* Created */}
-      <td className="px-4 py-4">
-        <div className="flex items-center gap-1.5 text-xs text-gray-400">
+      <td className="px-4 py-3.5">
+        <div className="flex items-center gap-1.5 text-xs text-[#59636e]">
           <Clock className="w-3.5 h-3.5" />
           {w.created_at ? format(new Date(w.created_at), 'MMM d, HH:mm') : '—'}
         </div>
       </td>
 
-      {/* Actions */}
-      <td className="px-4 py-4" onClick={e => e.stopPropagation()}>
+      <td className="px-4 py-3.5" onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-1.5 flex-wrap">
-          {/* Edit */}
           <button
             onClick={onEdit}
-            className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-100 transition-colors"
+            className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md border border-[#d1d9e0] text-[#59636e] hover:bg-[#eff2f5] transition-colors"
             title="Edit DAG"
           >
             <Pencil className="w-3 h-3" /> Edit
           </button>
 
-          {/* Run / Abort */}
           {isRunning ? (
             <button
               onClick={onAbort}
               disabled={running}
-              className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-700 hover:bg-amber-200 transition-colors disabled:opacity-50"
+              className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md bg-[#fff8c5] text-[#9a6700] hover:bg-[#fae17d]/30 transition-colors disabled:opacity-50"
               title="Cancel running execution"
             >
               <StopCircle className="w-3 h-3" /> Abort
@@ -137,31 +138,29 @@ function WorkflowRow({
             <button
               onClick={onRun}
               disabled={running || !w.is_active}
-              className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors disabled:opacity-40"
+              className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md bg-[#0969da] hover:bg-[#0550ae] text-white transition-colors disabled:opacity-40"
               title={!w.is_active ? 'Enable workflow to run' : 'Run now'}
             >
               {running ? <Loader2 className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />} Run
             </button>
           )}
 
-          {/* Enable/Disable */}
           <button
             onClick={onToggle}
             disabled={toggling}
-            className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-100 transition-colors disabled:opacity-50"
+            className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md border border-[#d1d9e0] text-[#59636e] hover:bg-[#eff2f5] transition-colors disabled:opacity-50"
             title={w.is_active ? 'Disable' : 'Enable'}
           >
             {toggling
               ? <Loader2 className="w-3 h-3 animate-spin" />
               : w.is_active
-              ? <ToggleRight className="w-3.5 h-3.5 text-emerald-600" />
-              : <ToggleLeft className="w-3.5 h-3.5 text-gray-400" />}
+              ? <ToggleRight className="w-3.5 h-3.5 text-[#1f883d]" />
+              : <ToggleLeft className="w-3.5 h-3.5 text-[#818b98]" />}
           </button>
 
-          {/* Delete */}
           <button
             onClick={onDelete}
-            className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-red-200 text-red-500 hover:bg-red-50 transition-colors"
+            className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md border border-[#ffcecb] text-[#cf222e] hover:bg-[#ffebe9] transition-colors"
             title="Delete"
           >
             <Trash2 className="w-3 h-3" />
@@ -172,7 +171,6 @@ function WorkflowRow({
   )
 }
 
-// ─── Workflows Page ───────────────────────────────────────────────────────────
 export function Workflows() {
   const [workflows, setWorkflows] = useState<Workflow[]>([])
   const [loading, setLoading] = useState(true)
@@ -231,52 +229,39 @@ export function Workflows() {
 
   const openNew = () => window.open('/workflows/new', '_blank', 'noopener')
 
-  if (loading) return <div className="flex justify-center pt-20"><Spinner /></div>
-
   return (
-    <>
-      <div className="space-y-4">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-gray-500">
-            {workflows.length} workflow{workflows.length !== 1 ? 's' : ''}
-          </p>
-          <Button icon={<Plus className="w-4 h-4" />} onClick={openNew}>
-            New Workflow
-          </Button>
-        </div>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-[#59636e]">
+          {loading ? '…' : `${workflows.length} workflow${workflows.length !== 1 ? 's' : ''}`}
+        </p>
+        <Button icon={<Plus className="w-3.5 h-3.5" />} onClick={openNew}>New Workflow</Button>
+      </div>
 
-        {/* Table */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-          {workflows.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-20 text-center">
-              <div className="w-14 h-14 rounded-2xl bg-indigo-50 flex items-center justify-center mb-4">
-                <GitBranch className="w-7 h-7 text-indigo-400" />
-              </div>
-              <p className="text-base font-semibold text-gray-700 mb-1">No workflows yet</p>
-              <p className="text-sm text-gray-400 mb-5">
-                Chain jobs into a DAG with run-order dependencies.
-              </p>
-              <Button icon={<Plus className="w-4 h-4" />} onClick={openNew}>
-                Create your first workflow
-              </Button>
+      <div className="bg-white border border-[#d1d9e0] rounded-md overflow-hidden">
+        {!loading && workflows.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 text-center">
+            <div className="w-12 h-12 rounded-md bg-[#ddf4ff] flex items-center justify-center mb-4">
+              <GitBranch className="w-6 h-6 text-[#0969da]" />
             </div>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-200 bg-gray-50">
-                  {['Workflow', 'Status', 'Last Run', 'Nodes', 'Deps', 'Created', 'Actions'].map(h => (
-                    <th
-                      key={h}
-                      className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide first:pl-5"
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {workflows.map((w, i) => (
+            <p className="text-sm font-semibold text-[#1f2328] mb-1">No workflows yet</p>
+            <p className="text-xs text-[#59636e] mb-5">Chain jobs into a DAG with run-order dependencies.</p>
+            <Button icon={<Plus className="w-3.5 h-3.5" />} onClick={openNew}>Create your first workflow</Button>
+          </div>
+        ) : (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-[#d1d9e0] bg-[#f6f8fa]">
+                {['Workflow', 'Status', 'Last Run', 'Nodes', 'Deps', 'Created', 'Actions'].map(h => (
+                  <th key={h} className="text-left px-4 py-2.5 text-xs font-semibold text-[#59636e] uppercase tracking-wide first:pl-5">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <WorkflowRowSkeleton />
+              ) : (
+                workflows.map((w, i) => (
                   <WorkflowRow
                     key={w.id}
                     w={w}
@@ -289,12 +274,12 @@ export function Workflows() {
                     onToggle={() => handleToggle(w)}
                     onDelete={() => handleDelete(w)}
                   />
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+                ))
+              )}
+            </tbody>
+          </table>
+        )}
       </div>
-    </>
+    </div>
   )
 }

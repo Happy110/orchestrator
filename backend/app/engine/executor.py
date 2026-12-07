@@ -111,6 +111,7 @@ class ExecutionManager:
         """Persist a new ``pending`` execution and announce it."""
         execution = Execution(
             job_id=job.id,
+            job_name_snapshot=job.name,
             status=ExecutionStatus.PENDING,
             trigger=trigger,
             workflow_execution_id=workflow_execution_id,

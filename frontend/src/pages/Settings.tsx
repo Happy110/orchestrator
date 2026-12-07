@@ -77,7 +77,7 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${checked ? 'bg-indigo-600' : 'bg-gray-300'}`}
+      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] ${checked ? 'bg-[#0969da]' : 'bg-[#d1d9e0]'}`}
     >
       <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-6' : 'translate-x-1'}`} />
     </button>
@@ -86,10 +86,10 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
 
 function SettingRow({ label, description, children }: { label: string; description?: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between py-4 border-b border-gray-100 last:border-0">
+    <div className="flex items-center justify-between py-3.5 border-b border-[#d1d9e0] last:border-0">
       <div className="pr-4">
-        <p className="text-sm font-medium text-gray-900">{label}</p>
-        {description && <p className="text-xs text-gray-400 mt-0.5 max-w-sm leading-relaxed">{description}</p>}
+        <p className="text-sm font-medium text-[#1f2328]">{label}</p>
+        {description && <p className="text-xs text-[#59636e] mt-0.5 max-w-sm leading-relaxed">{description}</p>}
       </div>
       <div className="flex-shrink-0">{children}</div>
     </div>
@@ -98,11 +98,11 @@ function SettingRow({ label, description, children }: { label: string; descripti
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-      <div className="px-6 py-3 border-b border-gray-100 bg-gray-50">
-        <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{title}</h3>
+    <div className="bg-white border border-[#d1d9e0] rounded-md overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-[#d1d9e0] bg-[#f6f8fa]">
+        <h3 className="text-xs font-semibold text-[#59636e] uppercase tracking-wider">{title}</h3>
       </div>
-      <div className="px-6">{children}</div>
+      <div className="px-4">{children}</div>
     </div>
   )
 }
@@ -113,7 +113,11 @@ function SaveButton({ onClick, saved }: { onClick: () => void; saved: boolean })
       <button
         type="button"
         onClick={onClick}
-        className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all ${saved ? 'bg-emerald-500 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white'}`}
+        className={`flex items-center gap-2 px-4 py-1.5 rounded-md text-sm font-semibold transition-all border ${
+          saved
+            ? 'bg-[#dafbe1] text-[#1f883d] border-[#1f883d]/30'
+            : 'bg-[#0969da] hover:bg-[#0550ae] text-white border-transparent'
+        }`}
       >
         {saved ? <><Check className="w-4 h-4" /> Saved!</> : <><RefreshCw className="w-4 h-4" /> Save changes</>}
       </button>
@@ -127,7 +131,6 @@ function useSave() {
   return { saved, save }
 }
 
-// Format current time in a given timezone so user can preview it
 function tzPreview(tz: string) {
   if (tz === 'local') return new Date().toLocaleTimeString()
   try {
@@ -196,19 +199,21 @@ export function Settings() {
     <div className="flex gap-6 min-h-[calc(100vh-10rem)]">
       {/* Left nav */}
       <aside className="w-52 flex-shrink-0">
-        <nav className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        <nav className="bg-white border border-[#d1d9e0] rounded-md overflow-hidden">
           {tabs.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors border-b border-gray-100 last:border-0 ${
-                tab === id ? 'bg-indigo-50 text-indigo-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+              className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors border-b border-[#d1d9e0] last:border-0 ${
+                tab === id
+                  ? 'bg-[#ddf4ff] text-[#0969da]'
+                  : 'text-[#59636e] hover:bg-[#f6f8fa] hover:text-[#1f2328]'
               }`}
             >
               <Icon className="w-4 h-4 flex-shrink-0" />
               <span className="flex-1 text-left">{label}</span>
-              {tab === id && <ChevronRight className="w-3.5 h-3.5 text-indigo-400" />}
+              {tab === id && <ChevronRight className="w-3.5 h-3.5 text-[#0969da]" />}
             </button>
           ))}
         </nav>
@@ -232,17 +237,17 @@ export function Settings() {
                       key={value}
                       type="button"
                       onClick={() => setTheme(value)}
-                      className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${
+                      className={`flex flex-col items-center gap-2 p-4 rounded-md border transition-all ${
                         theme === value
-                          ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                          : 'border-gray-200 hover:border-indigo-300 text-gray-600'
+                          ? 'border-[#0969da] bg-[#ddf4ff] text-[#0969da]'
+                          : 'border-[#d1d9e0] hover:border-[#0969da] text-[#59636e]'
                       }`}
                     >
                       <Icon className="w-7 h-7" />
                       <span className="text-sm font-semibold">{label}</span>
-                      <span className="text-xs text-gray-400">{desc}</span>
+                      <span className="text-xs text-[#818b98]">{desc}</span>
                       {theme === value && (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0969da]">
                           <Check className="w-3.5 h-3.5" /> Active
                         </span>
                       )}
@@ -274,7 +279,7 @@ export function Settings() {
           <>
             <Section title="Dashboard">
               <SettingRow label="Auto-refresh interval" description="How often the dashboard polls for new data">
-                <select className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm bg-white"
+                <select className="rounded-md border border-[#d1d9e0] px-3 py-1.5 text-sm bg-[#f6f8fa] text-[#1f2328]"
                   value={refreshInterval} onChange={e => setRefreshInterval(e.target.value)}>
                   <option value="5">Every 5 seconds</option>
                   <option value="15">Every 15 seconds</option>
@@ -291,7 +296,7 @@ export function Settings() {
                 description={timezone !== 'local' ? `Current time in selected zone: ${tzPreview(timezone)}` : 'Using your browser\'s local time'}
               >
                 <select
-                  className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm bg-white w-72"
+                  className="rounded-md border border-[#d1d9e0] px-3 py-1.5 text-sm bg-[#f6f8fa] text-[#1f2328] w-72"
                   value={timezone}
                   onChange={e => setTimezone(e.target.value)}
                 >
@@ -301,7 +306,7 @@ export function Settings() {
                 </select>
               </SettingRow>
               <SettingRow label="Date format" description="Format used across date/time displays">
-                <select className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm bg-white"
+                <select className="rounded-md border border-[#d1d9e0] px-3 py-1.5 text-sm bg-[#f6f8fa] text-[#1f2328]"
                   value={dateFormat} onChange={e => setDateFormat(e.target.value)}>
                   <option value="MMM d, HH:mm">Nov 28, 14:30</option>
                   <option value="yyyy-MM-dd HH:mm">2026-11-28 14:30</option>
@@ -313,7 +318,7 @@ export function Settings() {
 
             <Section title="Log Retention">
               <SettingRow label="Auto-delete after" description="Remove completed/failed/cancelled execution logs older than this">
-                <select className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm bg-white"
+                <select className="rounded-md border border-[#d1d9e0] px-3 py-1.5 text-sm bg-[#f6f8fa] text-[#1f2328]"
                   value={logRetention} onChange={e => setLogRetention(e.target.value)}>
                   <option value="7">7 days</option>
                   <option value="14">14 days</option>
@@ -328,14 +333,14 @@ export function Settings() {
                   type="button"
                   onClick={purgeNow}
                   disabled={purging || logRetention === '0'}
-                  className="flex items-center gap-2 px-4 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 text-sm font-semibold transition-colors disabled:opacity-50"
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-[#ffcecb] bg-[#ffebe9] hover:bg-[#ffcecb] text-[#cf222e] text-sm font-semibold transition-colors disabled:opacity-50"
                 >
                   {purging ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                   {purging ? 'Purging…' : 'Delete now'}
                 </button>
               </SettingRow>
               {purgeResult && (
-                <div className={`flex items-center gap-2 py-3 text-sm ${purgeResult.startsWith('Deleted') ? 'text-emerald-700' : 'text-red-600'}`}>
+                <div className={`flex items-center gap-2 py-3 text-sm ${purgeResult.startsWith('Deleted') ? 'text-[#1f883d]' : 'text-[#cf222e]'}`}>
                   {purgeResult.startsWith('Deleted') ? <Check className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
                   {purgeResult}
                 </div>
@@ -365,13 +370,13 @@ export function Settings() {
             </Section>
             <Section title="Behavior">
               <SettingRow label="Auto-dismiss" description="Automatically clear notifications from the bell panel">
-                <select className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm bg-white">
+                <select className="rounded-md border border-[#d1d9e0] px-3 py-1.5 text-sm bg-[#f6f8fa] text-[#1f2328]">
                   <option>5 seconds</option><option>10 seconds</option>
                   <option>30 seconds</option><option>Never</option>
                 </select>
               </SettingRow>
               <SettingRow label="Max shown" description="Cap on how many notifications appear in the dropdown">
-                <select className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm bg-white">
+                <select className="rounded-md border border-[#d1d9e0] px-3 py-1.5 text-sm bg-[#f6f8fa] text-[#1f2328]">
                   <option>10</option><option>25</option><option>50</option>
                 </select>
               </SettingRow>
@@ -387,14 +392,14 @@ export function Settings() {
         {tab === 'about' && (
           <>
             <Section title="Application">
-              <SettingRow label="Product"    description=""><span className="text-sm font-bold text-gray-800">Orchestrator</span></SettingRow>
-              <SettingRow label="Version"    description=""><span className="text-sm font-mono text-gray-700">v0.1.0</span></SettingRow>
-              <SettingRow label="Runtime"    description=""><span className="text-sm text-gray-700">Native · No Docker</span></SettingRow>
-              <SettingRow label="Backend"    description=""><span className="text-sm text-gray-700">Python 3.11+ · FastAPI · SQLite / PostgreSQL</span></SettingRow>
-              <SettingRow label="Frontend"   description=""><span className="text-sm text-gray-700">React 18 · TypeScript · Tailwind CSS</span></SettingRow>
-              <SettingRow label="Scheduler"  description=""><span className="text-sm text-gray-700">APScheduler 3.x</span></SettingRow>
+              <SettingRow label="Product"    description=""><span className="text-sm font-bold text-[#1f2328]">Orchestrator</span></SettingRow>
+              <SettingRow label="Version"    description=""><span className="text-sm font-mono text-[#1f2328]">v0.1.0</span></SettingRow>
+              <SettingRow label="Runtime"    description=""><span className="text-sm text-[#1f2328]">Native · No Docker</span></SettingRow>
+              <SettingRow label="Backend"    description=""><span className="text-sm text-[#1f2328]">Python 3.11+ · FastAPI · SQLite / PostgreSQL</span></SettingRow>
+              <SettingRow label="Frontend"   description=""><span className="text-sm text-[#1f2328]">React 18 · TypeScript · Tailwind CSS</span></SettingRow>
+              <SettingRow label="Scheduler"  description=""><span className="text-sm text-[#1f2328]">APScheduler 3.x</span></SettingRow>
               <SettingRow label="Encryption" description="Credentials & secrets">
-                <span className="inline-flex items-center gap-1 text-xs font-semibold bg-emerald-50 text-emerald-700 px-2 py-1 rounded-full">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold bg-[#dafbe1] text-[#1f883d] px-2 py-1 rounded-full">
                   <Check className="w-3 h-3" /> Fernet AES-128
                 </span>
               </SettingRow>
@@ -402,15 +407,15 @@ export function Settings() {
             <Section title="Links">
               <SettingRow label="API Docs (Swagger UI)" description="">
                 <a href="http://localhost:8000/docs" target="_blank" rel="noreferrer"
-                  className="text-sm text-indigo-600 hover:underline flex items-center gap-1">Open <Globe className="w-3.5 h-3.5" /></a>
+                  className="text-sm text-[#0969da] hover:underline flex items-center gap-1">Open <Globe className="w-3.5 h-3.5" /></a>
               </SettingRow>
               <SettingRow label="OpenAPI schema" description="">
                 <a href="http://localhost:8000/openapi.json" target="_blank" rel="noreferrer"
-                  className="text-sm text-indigo-600 hover:underline flex items-center gap-1">openapi.json <Globe className="w-3.5 h-3.5" /></a>
+                  className="text-sm text-[#0969da] hover:underline flex items-center gap-1">openapi.json <Globe className="w-3.5 h-3.5" /></a>
               </SettingRow>
             </Section>
-            <div className="bg-gradient-to-r from-indigo-500 to-violet-600 rounded-2xl p-5 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0">
+            <div className="bg-[#0969da] rounded-md p-5 flex items-center gap-4">
+              <div className="w-10 h-10 rounded-md bg-white/20 flex items-center justify-center flex-shrink-0">
                 <Database className="w-5 h-5 text-white" />
               </div>
               <div>

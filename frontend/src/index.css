@@ -20,86 +20,9 @@ main > * { animation: page-in 0.2s ease both; }
 /* Sidebar width transition */
 aside { transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
 
-/* ═══════════════════════════════════════════════
-   DARK MODE — GitHub Dark (Dimmed) palette
-   ═══════════════════════════════════════════════ */
-
+/* ── Dark mode base (injected dynamically via store/index.ts) ── */
 html.dark { color-scheme: dark; }
-
-html.dark body {
-  background-color: #22272e;
-  color: #adbac7;
-}
-
-/* ── Canvas surfaces ── */
-html.dark .bg-white                { background-color: #2d333b !important; }
-html.dark .bg-\[#f6f8fa\]         { background-color: #22272e !important; }
-html.dark .bg-\[#eff2f5\]         { background-color: #2d333b !important; }
-
-/* ── Borders ── */
-html.dark .border-\[#d1d9e0\]     { border-color: #444c56 !important; }
-html.dark .divide-\[#d1d9e0\] > * + * { border-color: #444c56 !important; }
-
-/* ── Primary text ── */
-html.dark .text-\[#1f2328\]       { color: #adbac7 !important; }
-html.dark .text-\[#25292e\]       { color: #adbac7 !important; }
-
-/* ── Muted text ── */
-html.dark .text-\[#59636e\]       { color: #768390 !important; }
-html.dark .text-\[#818b98\]       { color: #636e7b !important; }
-
-/* ── Accent (blue) ── */
-html.dark .text-\[#0969da\]       { color: #539bf5 !important; }
-html.dark .bg-\[#ddf4ff\]         { background-color: rgba(83,155,245,0.1) !important; }
-html.dark .ring-\[#0969da\]       { --tw-ring-color: rgba(83,155,245,0.5) !important; }
-html.dark .border-\[#0969da\]     { border-color: #539bf5 !important; }
-
-/* ── Success (green) ── */
-html.dark .text-\[#1f883d\]       { color: #57ab5a !important; }
-html.dark .text-\[#116329\]       { color: #57ab5a !important; }
-html.dark .bg-\[#dafbe1\]         { background-color: rgba(87,171,90,0.1) !important; }
-
-/* ── Danger (red) ── */
-html.dark .text-\[#cf222e\]       { color: #e5534b !important; }
-html.dark .text-\[#a40e26\]       { color: #e5534b !important; }
-html.dark .bg-\[#ffebe9\]         { background-color: rgba(229,83,75,0.1) !important; }
-html.dark .border-\[#ff818266\]   { border-color: rgba(229,83,75,0.4) !important; }
-
-/* ── Attention (yellow) ── */
-html.dark .text-\[#9a6700\]       { color: #c69026 !important; }
-html.dark .text-\[#4b3000\]       { color: #c69026 !important; }
-html.dark .bg-\[#fff8c5\]         { background-color: rgba(198,144,38,0.1) !important; }
-
-/* ── Hover surfaces ── */
-html.dark .hover\:bg-\[#eff2f5\]:hover  { background-color: #2d333b !important; }
-html.dark .hover\:bg-\[#f6f8fa\]:hover  { background-color: #2d333b !important; }
-html.dark .hover\:bg-\[#ffebe9\]:hover  { background-color: rgba(229,83,75,0.1) !important; }
-
-/* ── Badge tints (blue labels) ── */
-html.dark .text-\[#0550ae\]       { color: #539bf5 !important; }
-html.dark .bg-\[#0550ae\]         { background-color: #1b4b91 !important; }
-
-/* ── Inputs ── */
-html.dark input,
-html.dark select,
-html.dark textarea {
-  background-color: #2d333b !important;
-  border-color: #444c56 !important;
-  color: #adbac7 !important;
-}
-html.dark input::placeholder,
-html.dark textarea::placeholder { color: #636e7b !important; }
-html.dark select option { background-color: #2d333b; }
-
-/* ── Focus rings ── */
-html.dark .focus\:ring-\[#0969da\]:focus { --tw-ring-color: rgba(83,155,245,0.4); }
-
-/* ── Scrollbar ── */
-html.dark ::-webkit-scrollbar        { width: 8px; height: 8px; }
-html.dark ::-webkit-scrollbar-track  { background: #22272e; }
-html.dark ::-webkit-scrollbar-thumb  { background: #444c56; border-radius: 4px; }
-html.dark ::-webkit-scrollbar-thumb:hover { background: #768390; }
 
 /* ── ReactFlow canvas ── */
 html.dark .react-flow__background { background-color: #1c2128 !important; }
-html.dark .react-flow__node       { background-color: #2d333b !important; border-color: #444c56 !important; color: #adbac7 !important; }
+html.dark .react-flow__node { background-color: #2d333b !important; border-color: #444c56 !important; color: #adbac7 !important; }

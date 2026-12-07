@@ -39,6 +39,7 @@ export default function App() {
           <Route path="variables/:id/edit" element={<VariableFormPage />} />
           <Route path="schedules" element={<Schedules />} />
           <Route path="schedules/new" element={<ScheduleFormPage />} />
+          <Route path="schedules/:id/edit" element={<ScheduleFormPage />} />
           <Route path="settings" element={<Settings />} />
         </Route>
       </Routes>

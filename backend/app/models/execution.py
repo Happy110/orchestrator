@@ -51,9 +51,11 @@ class Execution(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    job_id: Mapped[int] = mapped_column(
-        ForeignKey("jobs.id", ondelete="CASCADE"), nullable=False, index=True
+    job_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("jobs.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    # Stored at execution-creation time so we can display it after the job is deleted
+    job_name_snapshot: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     workflow_execution_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("workflow_executions.id", ondelete="CASCADE"), nullable=True, index=True
     )
@@ -89,7 +91,9 @@ class Execution(Base):
 
     @property
     def job_name(self) -> Optional[str]:
-        return self.job.name if self.job is not None else None
+        if self.job is not None:
+            return self.job.name
+        return self.job_name_snapshot  # preserved after job deletion
 
     @property
     def job_type(self) -> Optional[JobType]:

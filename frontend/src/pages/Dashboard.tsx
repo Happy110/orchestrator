@@ -5,7 +5,7 @@ import { StatusBadge } from '../components/StatusBadge'
 import { Spinner } from '../components/ui/Spinner'
 import type { DashboardStats } from '../types'
 import { format, isSameDay } from 'date-fns'
-import { Briefcase, Play, CheckCircle, XCircle, ArrowRight, GitBranch, Terminal } from 'lucide-react'
+import { Briefcase, Play, CheckCircle, XCircle, ArrowRight, GitBranch, Terminal, Clock, Activity } from 'lucide-react'
 import { useAppStore } from '../store'
 import { useState } from 'react'
 
@@ -66,7 +66,7 @@ export function Dashboard() {
           <button
             key={label}
             onClick={onClick}
-            className="text-left bg-white border border-[#d1d9e0] rounded-md p-4 hover:shadow-sm transition-shadow cursor-pointer"
+            className="text-left bg-white border border-[#d1d9e0] rounded-md p-4 hover:border-[#0969da]/40 hover:shadow-sm transition-all cursor-pointer"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -84,24 +84,31 @@ export function Dashboard() {
       {/* Quick summary row */}
       <div className="grid grid-cols-3 gap-3">
         {[
-          { label: 'Active Schedules', value: stats.active_schedules, onClick: () => navigate('/schedules') },
-          { label: 'Total Workflows', value: stats.total_workflows, onClick: () => navigate('/workflows') },
-          { label: 'Executions Today', value: stats.executions_today, onClick: () => navigate('/executions') },
-        ].map(({ label, value, onClick }) => (
+          { label: 'Active Schedules', value: stats.active_schedules, icon: Clock, color: 'text-[#59636e]', bg: 'bg-[#f6f8fa]', onClick: () => navigate('/schedules') },
+          { label: 'Total Workflows', value: stats.total_workflows, icon: GitBranch, color: 'text-[#8250df]', bg: 'bg-[#fbefff]', onClick: () => navigate('/workflows') },
+          { label: 'Executions Today', value: stats.executions_today, icon: Activity, color: 'text-[#0969da]', bg: 'bg-[#ddf4ff]', onClick: () => navigate('/executions') },
+        ].map(({ label, value, icon: Icon, color, bg, onClick }) => (
           <button
             key={label}
             onClick={onClick}
-            className="bg-white border border-[#d1d9e0] rounded-md px-4 py-3 text-left hover:shadow-sm transition-shadow"
+            className="text-left bg-white border border-[#d1d9e0] rounded-md p-4 hover:border-[#0969da]/40 hover:shadow-sm transition-all cursor-pointer"
           >
-            <p className="text-xs font-semibold text-[#59636e] uppercase tracking-wide">{label}</p>
-            <p className="text-lg font-semibold text-[#1f2328] mt-0.5">{value}</p>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs text-[#59636e] font-medium">{label}</p>
+                <p className="text-2xl font-semibold text-[#1f2328] mt-0.5">{value}</p>
+              </div>
+              <div className={`w-9 h-9 rounded-md ${bg} flex items-center justify-center flex-shrink-0`}>
+                <Icon className={color} style={{ width: 18, height: 18 }} />
+              </div>
+            </div>
           </button>
         ))}
       </div>
 
       {/* Executions table */}
       <div className="bg-white border border-[#d1d9e0] rounded-md overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 bg-[#f6f8fa] border-b border-[#d1d9e0]">
+        <div className="flex items-center justify-between px-4 py-2.5 bg-[#f6f8fa] border-b border-[#d1d9e0]">
           <div>
             <h2 className="text-sm font-semibold text-[#1f2328]">
               {selectedDate ? `Executions — ${format(selectedDate, 'MMM d, yyyy')}` : 'Recent Executions'}
@@ -112,12 +119,18 @@ export function Dashboard() {
               </p>
             )}
           </div>
-          <button
-            onClick={() => navigate('/executions')}
-            className="text-xs text-[#0969da] hover:underline flex items-center gap-1 font-medium"
-          >
-            View all <ArrowRight className="w-3 h-3" />
-          </button>
+          <div className="flex items-center gap-3">
+            <span className="text-[10px] text-[#818b98] flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#1f883d] animate-pulse inline-block" />
+              Live
+            </span>
+            <button
+              onClick={() => navigate('/executions')}
+              className="text-xs text-[#0969da] hover:underline flex items-center gap-1 font-medium"
+            >
+              View all <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
         </div>
 
         {filteredExecutions.length === 0 ? (
@@ -129,7 +142,7 @@ export function Dashboard() {
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#d1d9e0]">
+              <tr className="border-b border-[#d1d9e0] bg-[#f6f8fa]">
                 {['Name', 'Status', 'Started', 'Duration'].map(h => (
                   <th key={h} className="text-left px-4 py-2.5 text-xs font-semibold text-[#59636e] uppercase tracking-wide">{h}</th>
                 ))}

@@ -48,7 +48,7 @@ class Job(TimestampMixin, Base):
         back_populates="job", cascade="all, delete-orphan", passive_deletes=True
     )
     executions: Mapped[List["Execution"]] = relationship(
-        back_populates="job", cascade="all, delete-orphan", passive_deletes=True
+        back_populates="job", cascade="save-update, merge", passive_deletes=True
     )
 
     def __repr__(self) -> str:  # pragma: no cover

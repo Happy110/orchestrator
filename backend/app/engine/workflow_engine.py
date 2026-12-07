@@ -286,11 +286,13 @@ class WorkflowEngine:
             return
         try:
             with SessionLocal() as db:
-                if db.get(Job, job_id) is None:
+                job_obj = db.get(Job, job_id)
+                if job_obj is None:
                     return
                 now = utcnow()
                 execution = Execution(
                     job_id=job_id,
+                    job_name_snapshot=job_obj.name,
                     workflow_execution_id=workflow_execution_id,
                     node_id=node,
                     status=ExecutionStatus.CANCELLED,

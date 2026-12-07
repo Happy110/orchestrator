@@ -5,8 +5,9 @@ import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import { Spinner } from '../components/ui/Spinner'
+import { TableSkeleton } from '../components/ui/Skeleton'
 import type { Job } from '../types'
-import { Plus, Play, Copy, Trash2, Search } from 'lucide-react'
+import { Plus, Play, Copy, Trash2, Search, Briefcase } from 'lucide-react'
 
 export function Jobs() {
   const navigate = useNavigate()
@@ -82,59 +83,63 @@ export function Jobs() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#59636e]" />
           <input
-            className="pl-9 pr-4 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 w-72"
-            placeholder="Search jobs..."
+            className="pl-8 pr-4 py-1.5 rounded-md border border-[#d1d9e0] text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0969da]/30 focus:border-[#0969da] w-72"
+            placeholder="Search jobs…"
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1) }}
           />
         </div>
         <div className="flex items-center gap-2">
           {selected.size > 0 && (
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={handleBulkDelete}
-              loading={bulkDeleting}
-            >
+            <Button variant="danger" size="sm" onClick={handleBulkDelete} loading={bulkDeleting}>
               Delete {selected.size} selected
             </Button>
           )}
-          <Button icon={<Plus className="w-4 h-4" />} onClick={() => navigate('/jobs/new')}>New Job</Button>
+          <Button icon={<Plus className="w-3.5 h-3.5" />} onClick={() => navigate('/jobs/new')}>New Job</Button>
         </div>
       </div>
 
       <Card padding={false}>
-        {loading ? (
-          <div className="flex justify-center py-12"><Spinner /></div>
-        ) : jobs.length === 0 ? (
-          <div className="text-center py-12 text-gray-500">
-            <p className="text-lg font-medium mb-1">No jobs yet</p>
-            <p className="text-sm">Create your first job to get started.</p>
-          </div>
-        ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-gray-200 bg-gray-50">
-                <th className="px-4 py-3 w-8">
-                  <input
-                    type="checkbox"
-                    checked={selected.size === jobs.length && jobs.length > 0}
-                    onChange={e => setSelected(e.target.checked ? new Set(jobs.map(j => j.id)) : new Set())}
-                    className="rounded"
-                  />
-                </th>
-                {['Name', 'Type', 'Status', 'Actions'].map(h => (
-                  <th key={h} className="text-left px-4 py-3 font-medium text-gray-600">{h}</th>
-                ))}
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-[#d1d9e0] bg-[#f6f8fa]">
+              <th className="px-4 py-2.5 w-8">
+                <input
+                  type="checkbox"
+                  checked={selected.size === jobs.length && jobs.length > 0}
+                  onChange={e => setSelected(e.target.checked ? new Set(jobs.map(j => j.id)) : new Set())}
+                  className="rounded"
+                />
+              </th>
+              {['Name', 'Type', 'Status', 'Actions'].map(h => (
+                <th key={h} className="text-left px-4 py-2.5 text-xs font-semibold text-[#59636e] uppercase tracking-wide">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr>
+                <td colSpan={5} className="p-0">
+                  <TableSkeleton rows={6} cols={5} />
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {jobs.map(job => (
+            ) : jobs.length === 0 ? (
+              <tr>
+                <td colSpan={5}>
+                  <div className="py-16 text-center">
+                    <Briefcase className="w-10 h-10 text-[#d1d9e0] mx-auto mb-3" />
+                    <p className="text-sm font-semibold text-[#1f2328] mb-1">No jobs yet</p>
+                    <p className="text-xs text-[#59636e]">Create your first job to get started.</p>
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              jobs.map(job => (
                 <tr
                   key={job.id}
-                  className="border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
+                  className="border-b border-[#d1d9e0] last:border-0 hover:bg-[#f6f8fa] cursor-pointer transition-colors"
                   onClick={() => navigate(`/jobs/${job.id}`)}
                 >
                   <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
@@ -146,8 +151,8 @@ export function Jobs() {
                     />
                   </td>
                   <td className="px-4 py-3">
-                    <p className="font-medium text-gray-900">{job.name}</p>
-                    {job.description && <p className="text-xs text-gray-500 truncate max-w-xs">{job.description}</p>}
+                    <p className="font-medium text-[#1f2328]">{job.name}</p>
+                    {job.description && <p className="text-xs text-[#59636e] truncate max-w-xs mt-0.5">{job.description}</p>}
                   </td>
                   <td className="px-4 py-3">
                     <Badge color={typeColors[job.job_type] ?? 'gray'}>{job.job_type}</Badge>
@@ -157,21 +162,21 @@ export function Jobs() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
-                      <button onClick={() => handleRun(job.id)} className="p-1.5 rounded-lg hover:bg-indigo-50 text-indigo-600" title="Run">
-                        {runningId === job.id ? <Spinner className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                      <button onClick={() => handleRun(job.id)} className="p-1.5 rounded-md hover:bg-[#ddf4ff] text-[#0969da] transition-colors" title="Run">
+                        {runningId === job.id ? <Spinner className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                       </button>
-                      <button onClick={() => handleClone(job.id)} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500" title="Clone"><Copy className="w-4 h-4" /></button>
-                      <button onClick={() => handleDelete(job.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-500" title="Delete"><Trash2 className="w-4 h-4" /></button>
+                      <button onClick={() => handleClone(job.id)} className="p-1.5 rounded-md hover:bg-[#eff2f5] text-[#59636e] transition-colors" title="Clone"><Copy className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => handleDelete(job.id)} className="p-1.5 rounded-md hover:bg-[#ffebe9] text-[#59636e] hover:text-[#cf222e] transition-colors" title="Delete"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
                   </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+              ))
+            )}
+          </tbody>
+        </table>
         {totalPages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200">
-            <p className="text-sm text-gray-500">Page {page} of {totalPages} · {total} total</p>
+          <div className="flex items-center justify-between px-4 py-3 border-t border-[#d1d9e0]">
+            <p className="text-sm text-[#59636e]">Page {page} of {totalPages} · {total} total</p>
             <div className="flex gap-2">
               <Button variant="secondary" size="sm" disabled={page === 1} onClick={() => setPage(p => p - 1)}>Previous</Button>
               <Button variant="secondary" size="sm" disabled={page === totalPages} onClick={() => setPage(p => p + 1)}>Next</Button>
@@ -179,7 +184,6 @@ export function Jobs() {
           </div>
         )}
       </Card>
-
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { executionsApi } from '../api/executions'
 import { StatusBadge } from '../components/StatusBadge'
 import { Button } from '../components/ui/Button'
-import { Spinner } from '../components/ui/Spinner'
+import { TableSkeleton } from '../components/ui/Skeleton'
 import type { Execution } from '../types'
 import { format } from 'date-fns'
 import { GitBranch, Terminal, RefreshCw, Trash2 } from 'lucide-react'
@@ -140,7 +140,7 @@ export function Executions() {
           <button key={t} onClick={() => setTab(t)}
             className={`flex items-center gap-1.5 px-4 py-2 text-sm font-semibold border-b-2 transition-colors -mb-px ${
               tab === t
-                ? 'border-[#fd8c73] text-[#1f2328]'
+                ? 'border-[#0969da] text-[#0969da]'
                 : 'border-transparent text-[#59636e] hover:text-[#1f2328] hover:border-[#d1d9e0]'
             }`}>
             <Icon className="w-3.5 h-3.5" />
@@ -156,7 +156,9 @@ export function Executions() {
 
       {/* Content */}
       {loading ? (
-        <div className="flex justify-center py-16"><Spinner /></div>
+        <div className="bg-white border border-[#d1d9e0] rounded-md overflow-hidden">
+          <TableSkeleton rows={6} cols={5} />
+        </div>
       ) : tab === 'jobs' ? (
         /* ── Jobs section ── */
         <div className="bg-white border border-[#d1d9e0] rounded-md overflow-hidden">
