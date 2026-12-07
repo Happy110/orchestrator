@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { variablesApi } from '../api/variables'
+import { useHasPermission } from '../hooks/usePermissions'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import { TableSkeleton } from '../components/ui/Skeleton'
@@ -17,9 +18,11 @@ interface VariableRowProps {
   onToggleShow: (id: number) => void
   onEdit: (id: number) => void
   onDelete: (id: number) => void
+  canEdit: boolean
+  canDelete: boolean
 }
 
-const VariableRow = React.memo(function VariableRow({ v, shown, onToggleShow, onEdit, onDelete }: VariableRowProps) {
+const VariableRow = React.memo(function VariableRow({ v, shown, onToggleShow, onEdit, onDelete, canEdit, canDelete }: VariableRowProps) {
   return (
     <tr className="border-b border-[#d1d9e0] last:border-0 hover:bg-[#f6f8fa] transition-colors">
       <td className="px-4 py-3 font-mono font-semibold text-[#0969da] text-xs">{v.name}</td>
@@ -46,14 +49,16 @@ const VariableRow = React.memo(function VariableRow({ v, shown, onToggleShow, on
         <div className="flex items-center gap-1">
           <button
             onClick={() => onEdit(v.id)}
-            className="p-1.5 rounded-md hover:bg-[#eff2f5] text-[#59636e] hover:text-[#1f2328]"
+            disabled={!canEdit}
+            className="p-1.5 rounded-md hover:bg-[#eff2f5] text-[#59636e] hover:text-[#1f2328] disabled:opacity-30 disabled:cursor-not-allowed"
             title="Edit variable"
           >
             <Edit className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => onDelete(v.id)}
-            className="p-1.5 rounded-md hover:bg-[#ffebe9] text-[#59636e] hover:text-[#cf222e]"
+            disabled={!canDelete}
+            className="p-1.5 rounded-md hover:bg-[#ffebe9] text-[#59636e] hover:text-[#cf222e] disabled:opacity-30 disabled:cursor-not-allowed"
             title="Delete variable"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -66,6 +71,8 @@ const VariableRow = React.memo(function VariableRow({ v, shown, onToggleShow, on
 
 export function Variables() {
   const navigate = useNavigate()
+  const canEdit = useHasPermission('variables', 'edit')
+  const canDelete = useHasPermission('variables', 'delete')
   const [variables, setVariables] = useState<Variable[]>([])
   const [loading, setLoading] = useState(true)
   const [showValues, setShowValues] = useState<Record<number, boolean>>({})
@@ -115,7 +122,7 @@ export function Variables() {
           />
         </div>
         <div className="ml-auto">
-          <Button icon={<Plus className="w-3.5 h-3.5" />} onClick={() => navigate('/variables/new')}>
+          <Button icon={<Plus className="w-3.5 h-3.5" />} onClick={() => navigate('/variables/new')} disabled={!canEdit}>
             New Variable
           </Button>
         </div>
@@ -166,6 +173,8 @@ export function Variables() {
                   onToggleShow={handleToggleShow}
                   onEdit={handleEdit}
                   onDelete={handleDelete}
+                  canEdit={canEdit}
+                  canDelete={canDelete}
                 />
               ))}
             </tbody>

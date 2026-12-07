@@ -1,6 +1,15 @@
 import { create } from 'zustand'
 import type { Job, Execution } from '../types'
 
+export type Permissions = Record<string, Record<string, boolean>>
+
+export interface AuthUser {
+  id: number
+  username: string
+  role: string
+  full_name: string | null
+}
+
 export type Theme = 'light' | 'dark' | 'system'
 
 interface Notification {
@@ -88,6 +97,15 @@ function applyTheme(theme: Theme) {
 }
 
 interface AppStore {
+  // Auth
+  token: string | null
+  user: AuthUser | null
+  isAuthenticated: boolean
+  permissions: Permissions | null
+  setAuth: (token: string, user: AuthUser) => void
+  setPermissions: (p: Permissions) => void
+  logout: () => void
+  // App state
   jobs: Job[]
   setJobs: (jobs: Job[]) => void
   recentExecutions: Execution[]
@@ -106,7 +124,24 @@ interface AppStore {
 const savedTheme = (localStorage.getItem('theme') as Theme) ?? 'light'
 applyTheme(savedTheme)
 
+const savedToken = localStorage.getItem('token')
+
 export const useAppStore = create<AppStore>((set) => ({
+  // Auth
+  token: savedToken,
+  user: null,
+  isAuthenticated: !!savedToken,
+  permissions: null,
+  setAuth: (token, user) => {
+    localStorage.setItem('token', token)
+    set({ token, user, isAuthenticated: true })
+  },
+  setPermissions: (permissions) => set({ permissions }),
+  logout: () => {
+    localStorage.removeItem('token')
+    set({ token: null, user: null, isAuthenticated: false, permissions: null })
+  },
+  // App state
   jobs: [],
   setJobs: (jobs) => set({ jobs }),
   recentExecutions: [],

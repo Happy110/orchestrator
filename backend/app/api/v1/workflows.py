@@ -1,14 +1,18 @@
 """Workflow and workflow execution endpoints."""
 
-from typing import List, Optional
+import json
+from datetime import datetime
+from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Body, Depends, Query, Response, status
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.engine.workflow_engine import execute_workflow, workflow_engine
-from app.exceptions import ConflictError, ValidationError
+from app.exceptions import ConflictError, NotFoundError, ValidationError
+from app.models.workflow import Workflow, WorkflowExecution
+from app.models.execution import ExecutionStatus
 from app.schemas.workflow import (
     WorkflowCreate,
     WorkflowExecutionDetail,
@@ -17,6 +21,8 @@ from app.schemas.workflow import (
     WorkflowUpdate,
 )
 from app.services import workflow_service
+from app.utils.dependencies import get_current_user
+from app.utils.datetime_utils import utcnow
 
 router = APIRouter()
 
@@ -78,14 +84,78 @@ async def delete_workflow(
     status_code=status.HTTP_202_ACCEPTED,
     summary="Run a workflow now",
 )
-async def run_workflow(workflow_id: int, db: Session = Depends(get_db)) -> WorkflowExecutionRead:
+async def run_workflow(
+    workflow_id: int,
+    dry_run: bool = Query(False, description="Simulate execution without running actual jobs"),
+    db: Session = Depends(get_db),
+) -> WorkflowExecutionRead:
     workflow = workflow_service.get_workflow(db, workflow_id)
     if not workflow.is_active:
         raise ConflictError(f"Workflow '{workflow.name}' is inactive; activate it before running")
     if not (workflow.definition or {}).get("nodes"):
         raise ValidationError("Workflow has no nodes; add at least one job before running it")
-    workflow_execution = await execute_workflow(workflow.id, db, "manual")
+    workflow_execution = await execute_workflow(workflow.id, db, "dry-run" if dry_run else "manual", dry_run=dry_run)
     return workflow_service.workflow_execution_to_read(workflow_execution)
+
+
+@router.post(
+    "/workflows/{workflow_id}/test-run",
+    response_model=WorkflowExecutionRead,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Dry-run a workflow with injected test variables",
+)
+async def test_run_workflow(
+    workflow_id: int,
+    test_variables: Dict[str, Any] = Body(default_factory=dict),
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user),
+) -> WorkflowExecutionRead:
+    workflow = workflow_service.get_workflow(db, workflow_id)
+    if not (workflow.definition or {}).get("nodes"):
+        raise ValidationError("Workflow has no nodes")
+    workflow_execution = await execute_workflow(workflow.id, db, "test-run", dry_run=True, initial_variables=test_variables)
+    return workflow_service.workflow_execution_to_read(workflow_execution)
+
+
+@router.get(
+    "/workflows/{workflow_id}/export",
+    summary="Export workflow definition as JSON",
+)
+def export_workflow(workflow_id: int, db: Session = Depends(get_db), user=Depends(get_current_user)) -> Dict[str, Any]:
+    wf = db.get(Workflow, workflow_id)
+    if not wf:
+        raise NotFoundError(f"Workflow {workflow_id} not found")
+    return {
+        "name": wf.name,
+        "description": wf.description,
+        "definition": wf.definition,
+        "is_template": wf.is_template,
+        "exported_at": utcnow().isoformat(),
+    }
+
+
+@router.post(
+    "/workflows/import",
+    response_model=WorkflowRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Import a workflow from exported JSON",
+)
+def import_workflow(
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user),
+) -> WorkflowRead:
+    wf = Workflow(
+        name=payload.get("name", "Imported Workflow"),
+        description=payload.get("description"),
+        definition=payload.get("definition", {"nodes": [], "edges": []}),
+        is_active=False,
+        is_template=bool(payload.get("is_template", False)),
+    )
+    db.add(wf)
+    db.commit()
+    db.refresh(wf)
+    return workflow_service.to_read(db, wf)
 
 
 @router.get(
@@ -128,3 +198,16 @@ async def cancel_workflow_execution(
     await workflow_engine.cancel(workflow_execution_id, "Cancelled by user")
     db.refresh(workflow_execution)
     return workflow_service.workflow_execution_to_read(workflow_execution)
+
+
+@router.get(
+    "/workflow-executions/{workflow_execution_id}/node-results",
+    response_model=Dict[str, Any],
+    summary="Per-node results for control-flow nodes",
+)
+def get_node_results(workflow_execution_id: int, db: Session = Depends(get_db)) -> Dict[str, Any]:
+    workflow_execution = workflow_service.get_workflow_execution(db, workflow_execution_id)
+    raw = workflow_execution.node_results
+    if not raw:
+        return {}
+    return json.loads(raw) if isinstance(raw, str) else (raw or {})

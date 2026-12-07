@@ -64,6 +64,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(run_migrations)
 
     with SessionLocal() as db:
+        from app.services.auth_service import seed_admin, seed_default_roles
+        seed_default_roles(db)
+        seed_admin(db)
         executor.recover_orphans(db)
         workflow_engine.recover_orphans(db)
         if settings.SCHEDULER_ENABLED:

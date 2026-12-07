@@ -1,5 +1,6 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Layout } from './components/Layout/Layout'
+import { Login } from './pages/Login'
 import { Dashboard } from './pages/Dashboard'
 import { Jobs } from './pages/Jobs'
 import { JobDetail } from './pages/JobDetail'
@@ -14,11 +15,19 @@ import { Schedules } from './pages/Schedules'
 import { ScheduleFormPage } from './pages/ScheduleFormPage'
 import { JobFormPage } from './pages/JobFormPage'
 import { Settings } from './pages/Settings'
+import { Users } from './pages/Users'
+import { UserForm } from './pages/UserForm'
+import { Roles } from './pages/Roles'
+import { RoleForm } from './pages/RoleForm'
+
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Public */}
+        <Route path="/login" element={<Login />} />
+
         {/* Full-screen workflow editor — no sidebar/header */}
         <Route path="/workflows/new" element={<WorkflowEditor />} />
         <Route path="/workflows/:id/edit" element={<WorkflowEditor />} />
@@ -40,8 +49,16 @@ export default function App() {
           <Route path="schedules" element={<Schedules />} />
           <Route path="schedules/new" element={<ScheduleFormPage />} />
           <Route path="schedules/:id/edit" element={<ScheduleFormPage />} />
+          <Route path="users" element={<Users />} />
+          <Route path="users/new" element={<UserForm />} />
+          <Route path="users/:id/edit" element={<UserForm />} />
+          <Route path="roles" element={<Roles />} />
+          <Route path="roles/new" element={<RoleForm />} />
+          <Route path="roles/:id/edit" element={<RoleForm />} />
           <Route path="settings" element={<Settings />} />
         </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   )

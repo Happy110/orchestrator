@@ -39,20 +39,62 @@ export interface Schedule {
   updated_at?: string
 }
 
+export type ControlNodeType =
+  | 'if' | 'switch' | 'fail'
+  | 'foreach' | 'until'
+  | 'filter' | 'conditional_split' | 'derived_column' | 'validate'
+  | 'set_var' | 'get_var'
+  | 'fork' | 'join'
+  | 'delay' | 'webhook' | 'notify'
+  | 'try_catch' | 'retry_wrapper'
+  | 'approve' | 'merge' | 'timer'
+  | 'jsonpath' | 'template' | 'map_transform' | 'reduce_transform'
+  | 'db_query' | 'file_op' | 'cache_op'
+  | 'subflow' | 'emit_event' | 'wait_event'
+  | 'counter' | 'checkpoint' | 'audit_log'
+  | 'llm_call' | 'prompt_template' | 'classifier'
+  | 'group' | 'sticky' | 'breakpoint'
+export type WorkflowNodeType = 'job' | 'workflow' | ControlNodeType
+export type EdgeCondition = 'on_success' | 'on_failure' | 'on_completion' | 'on_skipped'
+
+export interface SwitchCase {
+  id: string       // unique handle id
+  label: string    // display name
+  value: string    // value to match against
+}
+
+export interface IfNodeConfig {
+  condition: string
+}
+
+export interface SwitchNodeConfig {
+  expression: string
+  cases: SwitchCase[]
+}
+
+export interface FailNodeConfig {
+  error_message: string
+  error_code: string
+}
+
 export interface WorkflowNode {
   id: string
   job_id?: number | null
   job_name?: string | null
   workflow_id?: number | null
   workflow_name?: string | null
-  node_type?: 'job' | 'workflow'
+  node_type?: WorkflowNodeType
   position: { x: number; y: number }
+  config?: Record<string, any>
+  label?: string | null
 }
 
 export interface WorkflowEdge {
   id: string
   source: string
   target: string
+  source_handle?: string | null
+  condition?: EdgeCondition
 }
 
 export interface WorkflowDefinition {
@@ -66,6 +108,7 @@ export interface Workflow {
   description?: string
   definition: WorkflowDefinition
   is_active: boolean
+  is_template?: boolean
   created_at: string
   updated_at?: string
   last_execution?: {

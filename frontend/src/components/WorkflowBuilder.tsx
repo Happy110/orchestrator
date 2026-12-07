@@ -19,13 +19,97 @@ import ReactFlow, {
   Position,
   MarkerType,
   Panel,
+  EdgeLabelRenderer,
+  BaseEdge,
+  getSmoothStepPath,
+  type EdgeProps,
 } from 'reactflow'
 import 'reactflow/dist/style.css'
-import type { Job, Workflow, WorkflowDefinition } from '../types'
+import type { Job, Workflow, WorkflowDefinition, EdgeCondition, WorkflowNodeType } from '../types'
 import {
   Trash2, Zap, LayoutDashboard, AlertTriangle, CheckCircle2,
   GitBranch, Terminal, Code2, Cpu, FileCode, ChevronLeft, ExternalLink,
+  Shuffle, Repeat, Filter, SplitSquareHorizontal, Columns, CheckSquare, Variable, Database,
+  GitMerge, Clock, Globe, Bell, ShieldAlert, RotateCcw,
+  UserCheck, Search, FileText, Archive, FolderOpen, HardDrive,
+  Layers, Radio, Inbox, Hash, CheckCircle, ClipboardList, Bot, MessageSquare, Tag,
 } from 'lucide-react'
+import {
+  IfNode, SwitchNode, FailNode,
+  ForEachNode, UntilNode, FilterNode, SplitNode, DeriveNode, ValidateNode, SetVarNode, GetVarNode,
+  ForkNode, JoinNode, DelayNode, WebhookNode, NotifyNode, TryCatchNode, RetryWrapperNode,
+  ApproveNode, MergeNode, TimerNode,
+  JSONPathNode, TemplateNode, MapTransformNode, ReduceTransformNode,
+  DBQueryNode, FileOpNode, CacheOpNode,
+  SubflowNode, EmitEventNode, WaitEventNode,
+  CounterNode, CheckpointNode, AuditLogNode,
+  LLMCallNode, PromptTemplateNode, ClassifierNode,
+  GroupNode, StickyNode, BreakpointNode,
+  type IfNodeData, type SwitchNodeData, type FailNodeData,
+  type ForEachNodeData, type UntilNodeData, type FilterNodeData, type SplitNodeData,
+  type DeriveNodeData, type ValidateNodeData, type SetVarNodeData, type GetVarNodeData,
+  type ForkNodeData, type JoinNodeData, type DelayNodeData, type WebhookNodeData,
+  type NotifyNodeData, type TryCatchNodeData, type RetryWrapperNodeData,
+  type ApproveNodeData, type MergeNodeData, type TimerNodeData,
+  type JSONPathNodeData, type TemplateNodeData, type MapTransformNodeData, type ReduceTransformNodeData,
+  type DBQueryNodeData, type FileOpNodeData, type CacheOpNodeData,
+  type SubflowNodeData, type EmitEventNodeData, type WaitEventNodeData,
+  type CounterNodeData, type CheckpointNodeData, type AuditLogNodeData,
+  type LLMCallNodeData, type PromptTemplateNodeData, type ClassifierNodeData,
+  type GroupNodeData, type StickyNodeData, type BreakpointNodeData,
+} from './workflow/ControlNodes'
+import { NodeConfigPanel } from './workflow/NodeConfigPanel'
+import { ExecutionMonitor } from './workflow/ExecutionMonitor'
+
+// ---------------------------------------------------------------------------
+// Edge condition config
+// ---------------------------------------------------------------------------
+
+const EDGE_CONDITION_CFG: Record<EdgeCondition, { label: string; color: string }> = {
+  on_success:    { label: 'Success',    color: '#22c55e' },
+  on_failure:    { label: 'Failure',    color: '#ef4444' },
+  on_completion: { label: 'Complete',   color: '#a855f7' },
+  on_skipped:    { label: 'Skipped',    color: '#f59e0b' },
+}
+
+function getEdgeStyle(condition: EdgeCondition = 'on_success') {
+  const cfg = EDGE_CONDITION_CFG[condition] ?? EDGE_CONDITION_CFG.on_success
+  return { stroke: cfg.color, strokeWidth: 2 }
+}
+
+// Custom edge with condition label
+function ConditionalEdge({
+  id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition,
+  data, markerEnd, style,
+}: EdgeProps) {
+  const [edgePath, labelX, labelY] = getSmoothStepPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition })
+  const condition: EdgeCondition = data?.condition ?? 'on_success'
+  const cfg = EDGE_CONDITION_CFG[condition]
+
+  if (condition === 'on_success') {
+    // Default — no label, standard look
+    return <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={style} />
+  }
+
+  return (
+    <>
+      <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={style} />
+      <EdgeLabelRenderer>
+        <div
+          style={{ position: 'absolute', transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`, pointerEvents: 'all' }}
+          className="nodrag nopan"
+        >
+          <span
+            className="text-[9px] font-bold px-1.5 py-0.5 rounded-full border"
+            style={{ background: 'white', color: cfg.color, borderColor: cfg.color }}
+          >
+            {cfg.label}
+          </span>
+        </div>
+      </EdgeLabelRenderer>
+    </>
+  )
+}
 
 // ---------------------------------------------------------------------------
 // Cycle detection
@@ -221,6 +305,8 @@ export interface WorkflowBuilderProps {
   canSave?: boolean
   onEditJob?: (jobId: number) => void
   onEditWorkflow?: (wfId: number) => void
+  lastExecutionId?: string | null
+  lastNodeResults?: Record<string, any> | null
 }
 
 // ---------------------------------------------------------------------------
@@ -231,14 +317,68 @@ const DRAG_WF  = 'application/reactflow-workflow'
 const PALETTE_DEFAULT = 224
 const PALETTE_MIN     = 160
 const PALETTE_MAX     = 420
-type PaletteTab = 'jobs' | 'workflows'
+type PaletteTab = 'jobs' | 'workflows' | 'flow'
 
-function Palette({ jobs, workflows, onAddJob, onAddWorkflow, onAddMultiple }: {
+const CONTROL_FLOW_ITEMS: { type: string; label: string; desc: string; icon: React.ElementType; color: string }[] = [
+  { type: 'if',                label: 'If Condition',      desc: 'TRUE / FALSE branch',   icon: GitBranch,            color: 'bg-amber-100 text-amber-700'   },
+  { type: 'switch',            label: 'Switch',            desc: 'Multi-case routing',    icon: Shuffle,              color: 'bg-purple-100 text-purple-700' },
+  { type: 'fail',              label: 'Fail',              desc: 'Terminate workflow',    icon: AlertTriangle,        color: 'bg-red-100 text-red-700'       },
+  { type: 'foreach',           label: 'ForEach',           desc: 'Iterate over a list',   icon: Repeat,               color: 'bg-green-100 text-green-700'   },
+  { type: 'until',             label: 'Until Loop',        desc: 'Loop / Exit branches',  icon: Repeat,               color: 'bg-cyan-100 text-cyan-700'     },
+  { type: 'filter',            label: 'Filter',            desc: 'Filter list by expr',   icon: Filter,               color: 'bg-teal-100 text-teal-700'     },
+  { type: 'conditional_split', label: 'Cond. Split',       desc: 'Split on condition',    icon: SplitSquareHorizontal, color: 'bg-orange-100 text-orange-700' },
+  { type: 'derived_column',    label: 'Derive Column',     desc: 'Compute & store value', icon: Columns,              color: 'bg-sky-100 text-sky-700'       },
+  { type: 'validate',          label: 'Validate',          desc: 'Check rules',           icon: CheckSquare,          color: 'bg-indigo-100 text-indigo-700' },
+  { type: 'set_var',           label: 'Set Variable',      desc: 'Assign a variable',     icon: Variable,             color: 'bg-violet-100 text-violet-700' },
+  { type: 'get_var',           label: 'Get Variable',      desc: 'Read a variable',       icon: Database,             color: 'bg-pink-100 text-pink-700'     },
+  // Phase 6 — Parallel
+  { type: 'fork',              label: 'Fork',              desc: 'Start parallel branches', icon: GitBranch,           color: 'bg-blue-100 text-blue-700'     },
+  { type: 'join',              label: 'Join',              desc: 'Merge parallel branches', icon: GitMerge,            color: 'bg-blue-100 text-blue-700'     },
+  // Phase 7 — Integration
+  { type: 'delay',             label: 'Delay',             desc: 'Wait N seconds',          icon: Clock,               color: 'bg-gray-100 text-gray-700'     },
+  { type: 'webhook',           label: 'Webhook',           desc: 'HTTP call',               icon: Globe,               color: 'bg-slate-100 text-slate-700'   },
+  { type: 'notify',            label: 'Notify',            desc: 'Send notification',       icon: Bell,                color: 'bg-yellow-100 text-yellow-700' },
+  // Phase 8 — Error Handling
+  { type: 'try_catch',         label: 'Try/Catch',         desc: 'Catch node failures',     icon: ShieldAlert,         color: 'bg-orange-100 text-orange-700' },
+  { type: 'retry_wrapper',     label: 'Retry',             desc: 'Retry on failure',        icon: RotateCcw,           color: 'bg-amber-100 text-amber-700'   },
+  // Phase 9 — Human Gate / Merge / Timer
+  { type: 'approve',           label: 'Approval Gate',     desc: 'Human-in-the-loop',       icon: UserCheck,           color: 'bg-yellow-100 text-yellow-700' },
+  { type: 'merge',             label: 'Merge',             desc: 'Collect multiple vars',   icon: GitMerge,            color: 'bg-slate-100 text-slate-700'   },
+  { type: 'timer',             label: 'Timer',             desc: 'Wait until datetime',     icon: Clock,               color: 'bg-indigo-100 text-indigo-700' },
+  // Phase 10 — Data Transform
+  { type: 'jsonpath',          label: 'JSONPath',          desc: 'Extract from JSON',       icon: Search,              color: 'bg-cyan-100 text-cyan-700'     },
+  { type: 'template',          label: 'Template',          desc: 'Render string template',  icon: FileText,            color: 'bg-lime-100 text-lime-700'     },
+  { type: 'map_transform',     label: 'Map Transform',     desc: 'Map list items',          icon: Shuffle,             color: 'bg-emerald-100 text-emerald-700'},
+  { type: 'reduce_transform',  label: 'Reduce Transform',  desc: 'Reduce list to value',    icon: Archive,             color: 'bg-teal-100 text-teal-700'     },
+  // Phase 11 — Integration
+  { type: 'db_query',          label: 'DB Query',          desc: 'Run database query',      icon: Database,            color: 'bg-blue-100 text-blue-800'     },
+  { type: 'file_op',           label: 'File Op',           desc: 'Read / write files',      icon: FolderOpen,          color: 'bg-stone-100 text-stone-700'   },
+  { type: 'cache_op',          label: 'Cache Op',          desc: 'Get / set / delete cache',icon: HardDrive,           color: 'bg-purple-100 text-purple-700' },
+  // Phase 12 — Sub-workflow / Events
+  { type: 'subflow',           label: 'Sub-Workflow',       desc: 'Invoke another workflow', icon: Layers,              color: 'bg-blue-100 text-blue-800'     },
+  { type: 'emit_event',        label: 'Emit Event',         desc: 'Publish to event bus',    icon: Radio,               color: 'bg-fuchsia-100 text-fuchsia-700'},
+  { type: 'wait_event',        label: 'Wait Event',         desc: 'Wait for event',          icon: Inbox,               color: 'bg-fuchsia-100 text-fuchsia-700'},
+  // Phase 13 — Metrics / Audit
+  { type: 'counter',           label: 'Counter',            desc: 'Increment a counter',     icon: Hash,                color: 'bg-rose-100 text-rose-700'     },
+  { type: 'checkpoint',        label: 'Checkpoint',         desc: 'Snapshot variables',      icon: CheckCircle2,        color: 'bg-green-100 text-green-700'   },
+  { type: 'audit_log',         label: 'Audit Log',          desc: 'Log with level',          icon: ClipboardList,       color: 'bg-slate-100 text-slate-700'   },
+  // Phase 14 — AI / LLM
+  { type: 'llm_call',          label: 'LLM Call',           desc: 'Call Anthropic Claude',   icon: Bot,                 color: 'bg-purple-100 text-purple-800' },
+  { type: 'prompt_template',   label: 'Prompt Template',    desc: 'Build prompt string',     icon: MessageSquare,       color: 'bg-violet-100 text-violet-700' },
+  { type: 'classifier',        label: 'Classifier',         desc: 'Rule-based classifier',   icon: Tag,                 color: 'bg-purple-100 text-purple-700' },
+  // Phase 15 — Canvas Enhancements
+  { type: 'group',             label: 'Group',              desc: 'Visual grouping box',     icon: Layers,              color: 'bg-blue-100 text-blue-600'     },
+  { type: 'sticky',            label: 'Sticky Note',        desc: 'Annotation / comment',    icon: FileText,            color: 'bg-yellow-100 text-yellow-700' },
+  { type: 'breakpoint',        label: 'Breakpoint',         desc: 'Debug pause point',       icon: AlertTriangle,       color: 'bg-red-100 text-red-700'       },
+]
+
+function Palette({ jobs, workflows, onAddJob, onAddWorkflow, onAddMultiple, onAddControlNode }: {
   jobs: Job[]
   workflows: Workflow[]
   onAddJob: (job: Job) => void
   onAddWorkflow: (wf: Workflow) => void
   onAddMultiple: (jobs: Job[], wfs: Workflow[]) => void
+  onAddControlNode: (type: string) => void
 }) {
   const [tab, setTab]           = useState<PaletteTab>('jobs')
   const [search, setSearch]     = useState('')
@@ -291,19 +431,21 @@ function Palette({ jobs, workflows, onAddJob, onAddWorkflow, onAddMultiple }: {
       <div className="flex-1 flex flex-col border-l border-gray-200 bg-gray-50 overflow-hidden min-w-0">
         {/* Tabs */}
         <div className="flex border-b border-gray-200 flex-shrink-0">
-          {(['jobs', 'workflows'] as PaletteTab[]).map(t => (
+          {(['jobs', 'workflows', 'flow'] as PaletteTab[]).map(t => (
             <button key={t} onClick={() => { setTab(t); setSearch(''); setSelected(new Set()) }}
               className={`flex-1 py-2 text-[11px] font-semibold uppercase tracking-wide transition-colors ${tab === t ? 'bg-white text-indigo-600 border-b-2 border-indigo-500' : 'text-gray-400 hover:text-gray-600'}`}>
-              {t === 'jobs' ? `Jobs (${jobs.length})` : `Flows (${workflows.length})`}
+              {t === 'jobs' ? `Jobs` : t === 'workflows' ? `Flows` : 'Flow'}
             </button>
           ))}
         </div>
 
-        {/* Search */}
-        <div className="px-2 pt-2 pb-1 flex-shrink-0">
-          <input className="w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
-            placeholder={`Search ${tab}…`} value={search} onChange={e => setSearch(e.target.value)} />
-        </div>
+        {/* Search (not shown for flow tab) */}
+        {tab !== 'flow' && (
+          <div className="px-2 pt-2 pb-1 flex-shrink-0">
+            <input className="w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
+              placeholder={`Search ${tab}…`} value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
+        )}
 
         {/* Multi-add bar */}
         {selected.size > 0 && (
@@ -321,7 +463,44 @@ function Palette({ jobs, workflows, onAddJob, onAddWorkflow, onAddMultiple }: {
           </div>
         )}
 
+        {/* Control-flow items */}
+        {tab === 'flow' && (
+          <div className="flex-1 overflow-y-auto px-2 py-2 space-y-1.5">
+            <p className="text-[10px] text-gray-400 px-1 pb-1 uppercase tracking-widest font-semibold">Control Flow</p>
+            {CONTROL_FLOW_ITEMS.map(item => {
+              const Icon = item.icon
+              return (
+                <button
+                  key={item.type}
+                  type="button"
+                  onClick={() => onAddControlNode(item.type)}
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg border border-gray-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/60 transition-all text-left active:scale-95"
+                >
+                  <div className={`w-6 h-6 rounded flex-shrink-0 flex items-center justify-center ${item.color}`}>
+                    <Icon className="w-3.5 h-3.5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-gray-700">{item.label}</p>
+                    <p className="text-[10px] text-gray-400">{item.desc}</p>
+                  </div>
+                </button>
+              )
+            })}
+            <div className="pt-2 border-t border-gray-100">
+              <p className="text-[10px] text-gray-400 px-1 pb-1 uppercase tracking-widest font-semibold">Edge Conditions</p>
+              {Object.entries(EDGE_CONDITION_CFG).map(([key, cfg]) => (
+                <div key={key} className="flex items-center gap-2 px-2 py-1">
+                  <span className="w-2 h-2 rounded-full" style={{ background: cfg.color }} />
+                  <span className="text-[10px] text-gray-500"><span className="font-mono">{key}</span> — {cfg.label}</span>
+                </div>
+              ))}
+              <p className="text-[10px] text-gray-400 px-2 pt-1">Click an edge to change its condition.</p>
+            </div>
+          </div>
+        )}
+
         {/* Item list */}
+        {tab !== 'flow' && (
         <div className="flex-1 overflow-y-auto px-2 pb-3 space-y-1">
           {items.length === 0 && <p className="text-xs text-gray-400 text-center pt-6">No {tab} found</p>}
           {items.map(item => {
@@ -366,8 +545,9 @@ function Palette({ jobs, workflows, onAddJob, onAddWorkflow, onAddMultiple }: {
           })}
         </div>
 
+        )}
         <div className="px-2 py-1.5 border-t border-gray-200 text-[10px] text-gray-400 text-center leading-tight flex-shrink-0">
-          Click = add · Shift+click = select · Drag = place
+          {tab === 'flow' ? 'Click to add control node' : 'Click = add · Shift+click = select · Drag = place'}
         </div>
       </div>
     </div>
@@ -401,12 +581,22 @@ export function WorkflowBuilder({
   canSave,
   onEditJob,
   onEditWorkflow,
+  lastExecutionId = null,
+  lastNodeResults = null,
 }: WorkflowBuilderProps) {
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [toast, setToast] = useState<{ message: string; type: 'error' | 'success' } | null>(null)
   const [saving, setSaving] = useState(false)
   const reactFlowWrapper = useRef<HTMLDivElement>(null)
   const rfInstance = useRef<ReactFlowInstance | null>(null)
+
+  // Config panel state
+  const [configPanel, setConfigPanel] = useState<{
+    nodeId: string; nodeType: string; label: string; config: Record<string, any>
+  } | null>(null)
+
+  // Execution monitor panel
+  const [showMonitor, setShowMonitor] = useState(false)
 
   const showToast = (message: string, type: 'error' | 'success') => {
     setToast({ message, type })
@@ -422,6 +612,18 @@ export function WorkflowBuilder({
   const removeNodeStable = useCallback((nodeId: string) => {
     setNodesRef.current?.(ns => ns.filter(n => n.id !== nodeId))
     setEdgesRef.current?.(es => es.filter(e => e.source !== nodeId && e.target !== nodeId))
+  }, [])
+
+  const nodesRef = useRef<Node[]>([])
+  const openConfigPanel = useCallback((nodeId: string) => {
+    const node = nodesRef.current.find(n => n.id === nodeId)
+    if (!node) return
+    setConfigPanel({
+      nodeId,
+      nodeType: node.data.node_type as string,
+      label: node.data.label || '',
+      config: node.data.config || {},
+    })
   }, [])
 
   const editJobStable = useCallback((jobId: number) => {
@@ -442,37 +644,126 @@ export function WorkflowBuilder({
     workflowNode: (props: NodeProps<WorkflowNodeData>) => (
       <WorkflowNodeCard {...props} data={{ ...props.data, onRemove: removeNodeStable, onEditWorkflow: editWorkflowStable }} />
     ),
-  }), [removeNodeStable, editJobStable, editWorkflowStable])
+    ifNode:       (props: NodeProps<IfNodeData>)       => <IfNode       {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    switchNode:   (props: NodeProps<SwitchNodeData>)   => <SwitchNode   {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    failNode:     (props: NodeProps<FailNodeData>)     => <FailNode     {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    foreachNode:  (props: NodeProps<ForEachNodeData>)  => <ForEachNode  {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    untilNode:    (props: NodeProps<UntilNodeData>)    => <UntilNode    {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    filterNode:   (props: NodeProps<FilterNodeData>)   => <FilterNode   {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    splitNode:    (props: NodeProps<SplitNodeData>)    => <SplitNode    {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    deriveNode:   (props: NodeProps<DeriveNodeData>)   => <DeriveNode   {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    validateNode: (props: NodeProps<ValidateNodeData>) => <ValidateNode {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    setVarNode:   (props: NodeProps<SetVarNodeData>)   => <SetVarNode   {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    getVarNode:        (props: NodeProps<GetVarNodeData>)        => <GetVarNode        {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    forkNode:          (props: NodeProps<ForkNodeData>)          => <ForkNode          {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    joinNode:          (props: NodeProps<JoinNodeData>)          => <JoinNode          {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    delayNode:         (props: NodeProps<DelayNodeData>)         => <DelayNode         {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    webhookNode:       (props: NodeProps<WebhookNodeData>)       => <WebhookNode       {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    notifyNode:        (props: NodeProps<NotifyNodeData>)        => <NotifyNode        {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    tryCatchNode:      (props: NodeProps<TryCatchNodeData>)      => <TryCatchNode      {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    retryWrapperNode:    (props: NodeProps<RetryWrapperNodeData>)    => <RetryWrapperNode    {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    approveNode:         (props: NodeProps<ApproveNodeData>)         => <ApproveNode         {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    mergeNode:           (props: NodeProps<MergeNodeData>)           => <MergeNode           {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    timerNode:           (props: NodeProps<TimerNodeData>)           => <TimerNode           {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    jsonpathNode:        (props: NodeProps<JSONPathNodeData>)        => <JSONPathNode        {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    templateNode:        (props: NodeProps<TemplateNodeData>)        => <TemplateNode        {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    mapTransformNode:    (props: NodeProps<MapTransformNodeData>)    => <MapTransformNode    {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    reduceTransformNode: (props: NodeProps<ReduceTransformNodeData>) => <ReduceTransformNode {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    dbQueryNode:         (props: NodeProps<DBQueryNodeData>)         => <DBQueryNode         {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    fileOpNode:          (props: NodeProps<FileOpNodeData>)          => <FileOpNode          {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    cacheOpNode:         (props: NodeProps<CacheOpNodeData>)         => <CacheOpNode         {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    subflowNode:         (props: NodeProps<SubflowNodeData>)         => <SubflowNode         {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    emitEventNode:       (props: NodeProps<EmitEventNodeData>)       => <EmitEventNode       {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    waitEventNode:       (props: NodeProps<WaitEventNodeData>)       => <WaitEventNode       {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    counterNode:         (props: NodeProps<CounterNodeData>)         => <CounterNode         {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    checkpointNode:      (props: NodeProps<CheckpointNodeData>)      => <CheckpointNode      {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    auditLogNode:        (props: NodeProps<AuditLogNodeData>)        => <AuditLogNode        {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    llmCallNode:         (props: NodeProps<LLMCallNodeData>)         => <LLMCallNode         {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    promptTemplateNode:  (props: NodeProps<PromptTemplateNodeData>)  => <PromptTemplateNode  {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    classifierNode:      (props: NodeProps<ClassifierNodeData>)      => <ClassifierNode      {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    groupNode:           (props: NodeProps<GroupNodeData>)           => <GroupNode           {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    stickyNode:          (props: NodeProps<StickyNodeData>)          => <StickyNode          {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+    breakpointNode:      (props: NodeProps<BreakpointNodeData>)      => <BreakpointNode      {...props} data={{ ...props.data, onRemove: removeNodeStable, onConfigure: openConfigPanel }} />,
+  }), [removeNodeStable, editJobStable, editWorkflowStable, openConfigPanel])
+
+  const edgeTypes = useMemo(() => ({ conditional: ConditionalEdge }), [])
 
   // ---- build RF nodes/edges from definition ----
+  const CF_NODE_TYPE_MAP: Record<string, string> = {
+    if: 'ifNode', switch: 'switchNode', fail: 'failNode',
+    foreach: 'foreachNode', until: 'untilNode', filter: 'filterNode',
+    conditional_split: 'splitNode', derived_column: 'deriveNode',
+    validate: 'validateNode', set_var: 'setVarNode', get_var: 'getVarNode',
+    fork: 'forkNode', join: 'joinNode',
+    delay: 'delayNode', webhook: 'webhookNode', notify: 'notifyNode',
+    try_catch: 'tryCatchNode', retry_wrapper: 'retryWrapperNode',
+    approve: 'approveNode', merge: 'mergeNode', timer: 'timerNode',
+    jsonpath: 'jsonpathNode', template: 'templateNode',
+    map_transform: 'mapTransformNode', reduce_transform: 'reduceTransformNode',
+    db_query: 'dbQueryNode', file_op: 'fileOpNode', cache_op: 'cacheOpNode',
+    subflow: 'subflowNode', emit_event: 'emitEventNode', wait_event: 'waitEventNode',
+    counter: 'counterNode', checkpoint: 'checkpointNode', audit_log: 'auditLogNode',
+    llm_call: 'llmCallNode', prompt_template: 'promptTemplateNode', classifier: 'classifierNode',
+    group: 'groupNode', sticky: 'stickyNode', breakpoint: 'breakpointNode',
+  }
+  const CF_NODE_DEFAULT_LABEL: Record<string, string> = {
+    if: 'If Condition', switch: 'Switch', fail: 'Fail',
+    foreach: 'ForEach', until: 'Until Loop', filter: 'Filter',
+    conditional_split: 'Cond. Split', derived_column: 'Derive Column',
+    validate: 'Validate', set_var: 'Set Variable', get_var: 'Get Variable',
+    fork: 'Fork', join: 'Join',
+    delay: 'Delay', webhook: 'Webhook', notify: 'Notify',
+    try_catch: 'Try/Catch', retry_wrapper: 'Retry',
+    approve: 'Approval Gate', merge: 'Merge', timer: 'Timer',
+    jsonpath: 'JSONPath', template: 'Template',
+    map_transform: 'Map Transform', reduce_transform: 'Reduce Transform',
+    db_query: 'DB Query', file_op: 'File Op', cache_op: 'Cache Op',
+    subflow: 'Sub-Workflow', emit_event: 'Emit Event', wait_event: 'Wait Event',
+    counter: 'Counter', checkpoint: 'Checkpoint', audit_log: 'Audit Log',
+    llm_call: 'LLM Call', prompt_template: 'Prompt Template', classifier: 'Classifier',
+    group: 'Group', sticky: 'Sticky Note', breakpoint: 'Breakpoint',
+  }
+
   const makeNodes = (def?: WorkflowDefinition): Node[] =>
-    (def?.nodes ?? []).map((n, i) => ({
-      id: n.id,
-      position: n.position,
-      type: n.node_type === 'workflow' ? 'workflowNode' : 'jobNode',
-      data: n.node_type === 'workflow'
-        ? { label: n.workflow_name ?? 'Workflow', workflow_id: n.workflow_id, node_type: 'workflow', index: i }
-        : { label: n.job_name ?? 'Job', job_id: n.job_id, job_type: jobs.find(j => j.id === n.job_id)?.job_type, index: i },
-    }))
+    (def?.nodes ?? []).map((n, i) => {
+      const nt = n.node_type ?? 'job'
+      if (CF_NODE_TYPE_MAP[nt]) {
+        return { id: n.id, position: n.position, type: CF_NODE_TYPE_MAP[nt],
+          data: { label: n.label ?? CF_NODE_DEFAULT_LABEL[nt] ?? nt, node_type: nt, config: n.config ?? {} } }
+      }
+      if (nt === 'workflow') return { id: n.id, position: n.position, type: 'workflowNode', data: { label: n.workflow_name ?? 'Workflow', workflow_id: n.workflow_id, node_type: 'workflow', index: i } }
+      return { id: n.id, position: n.position, type: 'jobNode', data: { label: n.job_name ?? 'Job', job_id: n.job_id, job_type: jobs.find(j => j.id === n.job_id)?.job_type, index: i } }
+    })
 
   const makeEdges = (def?: WorkflowDefinition): Edge[] =>
-    (def?.edges ?? []).map(e => ({
-      id: e.id,
-      source: e.source,
-      target: e.target,
-      animated: true,
-      type: 'smoothstep',
-      style: { stroke: '#6366f1', strokeWidth: 2 },
-      markerEnd: { type: MarkerType.ArrowClosed, color: '#6366f1' },
-    }))
+    (def?.edges ?? []).map(e => {
+      const condition: EdgeCondition = (e.condition as EdgeCondition) ?? 'on_success'
+      const cfg = EDGE_CONDITION_CFG[condition] ?? EDGE_CONDITION_CFG.on_success
+      return {
+        id: e.id,
+        source: e.source,
+        target: e.target,
+        sourceHandle: e.source_handle ?? undefined,
+        animated: condition === 'on_success',
+        type: 'conditional',
+        style: getEdgeStyle(condition),
+        markerEnd: { type: MarkerType.ArrowClosed, color: cfg.color },
+        data: { condition },
+      }
+    })
 
   const [nodes, setNodes, onNodesChange] = useNodesState(makeNodes(initial))
   const [edges, setEdges, onEdgesChange] = useEdgesState(makeEdges(initial))
+
+  const applyNodeConfig = useCallback((nodeId: string, label: string, config: Record<string, any>) => {
+    setNodes(ns => ns.map(n => n.id !== nodeId ? n : { ...n, data: { ...n.data, label, config } }))
+  }, [setNodes])
 
   // keep refs up to date
   setNodesRef.current = setNodes
   setEdgesRef.current = setEdges
   edgesRef.current    = edges
+  nodesRef.current    = nodes
 
   useEffect(() => {
     setNodes(makeNodes(initial))
@@ -495,11 +786,27 @@ export function WorkflowBuilder({
 
   const onConnect = useCallback((connection: Connection) => {
     setEdges(eds => addEdge({
-      ...connection, animated: true, type: 'smoothstep',
-      style: { stroke: '#6366f1', strokeWidth: 2 },
-      markerEnd: { type: MarkerType.ArrowClosed, color: '#6366f1' },
+      ...connection,
+      animated: true,
+      type: 'conditional',
+      style: getEdgeStyle('on_success'),
+      markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_CONDITION_CFG.on_success.color },
+      data: { condition: 'on_success' },
     }, eds))
     showToast('Dependency added.', 'success')
+  }, [setEdges])
+
+  // Cycle through edge conditions on edge click
+  const CONDITIONS: EdgeCondition[] = ['on_success', 'on_failure', 'on_completion', 'on_skipped']
+  const onEdgeClick = useCallback((_: React.MouseEvent, edge: Edge) => {
+    setEdges(eds => eds.map(e => {
+      if (e.id !== edge.id) return e
+      const current: EdgeCondition = (e.data?.condition as EdgeCondition) ?? 'on_success'
+      const next = CONDITIONS[(CONDITIONS.indexOf(current) + 1) % CONDITIONS.length]
+      const cfg = EDGE_CONDITION_CFG[next]
+      return { ...e, data: { condition: next }, style: getEdgeStyle(next), animated: next === 'on_success', markerEnd: { type: MarkerType.ArrowClosed, color: cfg.color } }
+    }))
+    showToast(`Edge condition changed. Click edge to cycle.`, 'success')
   }, [setEdges])
 
   // ---- add nodes ----
@@ -521,6 +828,15 @@ export function WorkflowBuilder({
     }])
   }, [setNodes])
 
+  const addControlNode = useCallback((type: string) => {
+    setNodes(ns => [...ns, {
+      id: `cf-${type}-${Date.now()}`,
+      type: CF_NODE_TYPE_MAP[type] ?? 'ifNode',
+      position: nextPos(ns.length),
+      data: { label: CF_NODE_DEFAULT_LABEL[type] ?? type, node_type: type, config: {} },
+    }])
+  }, [setNodes]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const addMultiple = (selJobs: Job[], selWfs: Workflow[]) => {
     setNodes(ns => {
       const adds: Node[] = []
@@ -537,6 +853,33 @@ export function WorkflowBuilder({
     setNodes(ns => autoLayout(ns, edgesRef.current))
     setLayoutTick(t => t + 1)
   }
+
+  // ---- node alignment ----
+  const alignNodes = useCallback((direction: string) => {
+    setNodes(ns => {
+      const selected = ns.filter(n => n.selected)
+      if (selected.length < 2) return ns
+      const positions = selected.map(n => n.position)
+      const minX = Math.min(...positions.map(p => p.x))
+      const maxX = Math.max(...positions.map(p => p.x))
+      const minY = Math.min(...positions.map(p => p.y))
+      const maxY = Math.max(...positions.map(p => p.y))
+      const midX = (minX + maxX) / 2
+      const midY = (minY + maxY) / 2
+      const selectedIds = new Set(selected.map(n => n.id))
+      return ns.map(n => {
+        if (!selectedIds.has(n.id)) return n
+        const pos = { ...n.position }
+        if (direction === 'left')   pos.x = minX
+        if (direction === 'center') pos.x = midX
+        if (direction === 'right')  pos.x = maxX
+        if (direction === 'top')    pos.y = minY
+        if (direction === 'middle') pos.y = midY
+        if (direction === 'bottom') pos.y = maxY
+        return { ...n, position: pos }
+      })
+    })
+  }, [setNodes])
 
   // Delete / Backspace key
   useEffect(() => {
@@ -557,11 +900,23 @@ export function WorkflowBuilder({
     setSaving(true)
     try {
       const def: WorkflowDefinition = {
-        nodes: nodes.map(n => n.type === 'workflowNode'
-          ? { id: n.id, workflow_id: n.data.workflow_id, workflow_name: n.data.label, node_type: 'workflow', position: n.position }
-          : { id: n.id, job_id: n.data.job_id, job_name: n.data.label, position: n.position }
-        ),
-        edges: edges.map(e => ({ id: e.id ?? `e-${e.source}-${e.target}`, source: e.source, target: e.target })),
+        nodes: nodes.map(n => {
+          const nt = (n.data.node_type ?? (n.type === 'workflowNode' ? 'workflow' : 'job')) as WorkflowNodeType
+          if (CF_NODE_TYPE_MAP[nt as string]) {
+            return { id: n.id, node_type: nt, label: n.data.label, config: n.data.config ?? {}, position: n.position }
+          }
+          if (nt === 'workflow') {
+            return { id: n.id, workflow_id: n.data.workflow_id, workflow_name: n.data.label, node_type: 'workflow', position: n.position }
+          }
+          return { id: n.id, job_id: n.data.job_id, job_name: n.data.label, position: n.position }
+        }),
+        edges: edges.map(e => ({
+          id: e.id ?? `e-${e.source}-${e.target}`,
+          source: e.source,
+          target: e.target,
+          source_handle: e.sourceHandle ?? null,
+          condition: (e.data?.condition as EdgeCondition) ?? 'on_success',
+        })),
       }
       await onSave(def)
       showToast('Workflow saved.', 'success')
@@ -633,11 +988,39 @@ export function WorkflowBuilder({
               ▶ Run
             </button>
           )}
+
+          {lastNodeResults && (
+            <button onClick={() => setShowMonitor(v => !v)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors
+                ${showMonitor ? 'bg-indigo-50 border-indigo-300 text-indigo-700' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
+              📊 Last Run
+            </button>
+          )}
         </div>
       )}
 
       {/* Body */}
       <div className="flex flex-1 overflow-hidden" style={{ height: canvasHeight }}>
+        {/* Config panel */}
+        {configPanel && (
+          <NodeConfigPanel
+            nodeId={configPanel.nodeId}
+            nodeType={configPanel.nodeType}
+            label={configPanel.label}
+            config={configPanel.config}
+            onSave={applyNodeConfig}
+            onClose={() => setConfigPanel(null)}
+          />
+        )}
+
+        {/* Execution monitor panel */}
+        {showMonitor && (
+          <ExecutionMonitor
+            executionId={lastExecutionId}
+            nodeResults={lastNodeResults}
+            onClose={() => setShowMonitor(false)}
+          />
+        )}
         <div
           ref={reactFlowWrapper}
           className="flex-1 relative bg-gradient-to-br from-slate-50 to-indigo-50/30"
@@ -650,8 +1033,10 @@ export function WorkflowBuilder({
             onNodesChange={readOnly ? undefined : onNodesChange}
             onEdgesChange={readOnly ? undefined : onEdgesChange}
             onConnect={readOnly ? undefined : onConnect}
+            onEdgeClick={readOnly ? undefined : onEdgeClick}
             isValidConnection={readOnly ? undefined : isValidConnection}
             nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
             onInit={inst => { rfInstance.current = inst }}
             fitView
             fitViewOptions={{ padding: 0.25, maxZoom: 1.2 }}
@@ -687,12 +1072,34 @@ export function WorkflowBuilder({
                 </div>
               </Panel>
             )}
+
+            {!readOnly && nodes.filter(n => n.selected).length >= 2 && (
+              <Panel position="top-right">
+                <div className="bg-white border border-gray-200 rounded-lg shadow-md p-1.5 flex items-center gap-1 mr-2 mt-2">
+                  <span className="text-[9px] font-bold text-gray-400 uppercase pr-1">Align</span>
+                  {[
+                    { dir: 'left',   title: 'Align Left',   label: '⇐' },
+                    { dir: 'center', title: 'Align H Center', label: '↔' },
+                    { dir: 'right',  title: 'Align Right',  label: '⇒' },
+                    { dir: 'top',    title: 'Align Top',    label: '⇑' },
+                    { dir: 'middle', title: 'Align V Middle', label: '↕' },
+                    { dir: 'bottom', title: 'Align Bottom', label: '⇓' },
+                  ].map(({ dir, title, label }) => (
+                    <button key={dir} onClick={() => alignNodes(dir)} title={title}
+                      className="w-6 h-6 text-xs rounded hover:bg-indigo-50 hover:text-indigo-600 text-gray-500 font-mono transition-colors">
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </Panel>
+            )}
           </ReactFlow>
         </div>
 
         {!readOnly && (
           <Palette jobs={jobs} workflows={workflows}
             onAddJob={j => addJobNode(j)} onAddWorkflow={w => addWorkflowNode(w)} onAddMultiple={addMultiple}
+            onAddControlNode={addControlNode}
           />
         )}
       </div>

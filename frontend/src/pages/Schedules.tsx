@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { schedulesApi } from '../api/schedules'
+import { useHasPermission } from '../hooks/usePermissions'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import { TableSkeleton } from '../components/ui/Skeleton'
@@ -20,9 +21,11 @@ interface ScheduleRowProps {
   onToggle: (s: Schedule) => void
   onEdit: (id: number) => void
   onDelete: (id: number) => void
+  canEdit: boolean
+  canDelete: boolean
 }
 
-const ScheduleRow = React.memo(function ScheduleRow({ s, toggling, onToggle, onEdit, onDelete }: ScheduleRowProps) {
+const ScheduleRow = React.memo(function ScheduleRow({ s, toggling, onToggle, onEdit, onDelete, canEdit, canDelete }: ScheduleRowProps) {
   return (
     <tr className="border-b border-[#d1d9e0] last:border-0 hover:bg-[#f6f8fa] transition-colors">
       <td className="px-4 py-3">
@@ -65,15 +68,16 @@ const ScheduleRow = React.memo(function ScheduleRow({ s, toggling, onToggle, onE
         <div className="flex items-center gap-1">
           <button
             onClick={() => onEdit(s.id)}
-            className="p-1.5 rounded-md hover:bg-[#eff2f5] text-[#59636e] hover:text-[#1f2328]"
+            disabled={!canEdit}
+            className="p-1.5 rounded-md hover:bg-[#eff2f5] text-[#59636e] hover:text-[#1f2328] disabled:opacity-30 disabled:cursor-not-allowed"
             title="Edit schedule"
           >
             <Edit className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => onToggle(s)}
-            disabled={toggling === s.id}
-            className="p-1.5 rounded-md hover:bg-[#eff2f5] text-[#59636e]"
+            disabled={toggling === s.id || !canEdit}
+            className="p-1.5 rounded-md hover:bg-[#eff2f5] text-[#59636e] disabled:opacity-30 disabled:cursor-not-allowed"
             title={s.is_enabled ? 'Disable schedule' : 'Enable schedule'}
           >
             {s.is_enabled
@@ -82,7 +86,8 @@ const ScheduleRow = React.memo(function ScheduleRow({ s, toggling, onToggle, onE
           </button>
           <button
             onClick={() => onDelete(s.id)}
-            className="p-1.5 rounded-md hover:bg-[#ffebe9] text-[#59636e] hover:text-[#cf222e]"
+            disabled={!canDelete}
+            className="p-1.5 rounded-md hover:bg-[#ffebe9] text-[#59636e] hover:text-[#cf222e] disabled:opacity-30 disabled:cursor-not-allowed"
             title="Delete schedule"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -95,6 +100,8 @@ const ScheduleRow = React.memo(function ScheduleRow({ s, toggling, onToggle, onE
 
 export function Schedules() {
   const navigate = useNavigate()
+  const canEdit = useHasPermission('schedules', 'edit')
+  const canDelete = useHasPermission('schedules', 'delete')
   const [schedules, setSchedules] = useState<Schedule[]>([])
   const [loading, setLoading] = useState(true)
   const [toggling, setToggling] = useState<number | null>(null)
@@ -149,7 +156,7 @@ export function Schedules() {
           />
         </div>
         <div className="ml-auto">
-          <Button icon={<Plus className="w-3.5 h-3.5" />} onClick={() => navigate('/schedules/new')}>
+          <Button icon={<Plus className="w-3.5 h-3.5" />} onClick={() => navigate('/schedules/new')} disabled={!canEdit}>
             New Schedule
           </Button>
         </div>
@@ -196,6 +203,8 @@ export function Schedules() {
                   onToggle={handleToggle}
                   onEdit={handleEdit}
                   onDelete={handleDelete}
+                  canEdit={canEdit}
+                  canDelete={canDelete}
                 />
               ))}
             </tbody>

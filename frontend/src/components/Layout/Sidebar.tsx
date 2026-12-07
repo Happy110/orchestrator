@@ -1,5 +1,5 @@
-import { NavLink, Link, useLocation } from 'react-router-dom'
-import { LayoutDashboard, Briefcase, GitBranch, Play, Variable, Clock, Zap, Settings } from 'lucide-react'
+import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
+import { LayoutDashboard, Briefcase, GitBranch, Play, Variable, Clock, Zap, Settings, Users, Shield, LogOut } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useAppStore } from '../../store'
 import config from '../../config'
@@ -15,7 +15,11 @@ const mainLinks = [
 
 export function Sidebar() {
   const compact = useAppStore(s => s.compactSidebar)
+  const user = useAppStore(s => s.user)
+  const logout = useAppStore(s => s.logout)
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const isAdmin = user?.role === 'admin'
 
   const navClass = (to: string, isActive: boolean) => {
     const active = to === '/' ? isActive : (isActive || pathname.startsWith(to))
@@ -26,6 +30,11 @@ export function Sidebar() {
         ? 'bg-[#ddf4ff] dark:bg-[#1b4b91]/30 text-[#0969da] dark:text-[#539bf5] font-semibold'
         : 'text-[#25292e] dark:text-[#adbac7] hover:bg-[#eff2f5] dark:hover:bg-[#2d333b]'
     )
+  }
+
+  const handleLogout = () => {
+    logout()
+    navigate('/login')
   }
 
   return (
@@ -61,9 +70,31 @@ export function Sidebar() {
             {!compact && label}
           </NavLink>
         ))}
+
+        {/* Admin-only links */}
+        {isAdmin && (
+          <>
+            <NavLink
+              to="/users"
+              title={compact ? 'Users' : undefined}
+              className={({ isActive }) => navClass('/users', isActive)}
+            >
+              <Users className="w-4 h-4 flex-shrink-0" />
+              {!compact && 'Users'}
+            </NavLink>
+            <NavLink
+              to="/roles"
+              title={compact ? 'Roles' : undefined}
+              className={({ isActive }) => navClass('/roles', isActive)}
+            >
+              <Shield className="w-4 h-4 flex-shrink-0" />
+              {!compact && 'Roles'}
+            </NavLink>
+          </>
+        )}
       </nav>
 
-      {/* Bottom: Settings */}
+      {/* Bottom: user info, settings, logout */}
       <div className="px-2 pb-2 border-t border-[#d1d9e0] dark:border-[#444c56] pt-2 space-y-0.5">
         <NavLink
           to="/settings"
@@ -73,8 +104,24 @@ export function Sidebar() {
           <Settings className="w-4 h-4 flex-shrink-0" />
           {!compact && 'Settings'}
         </NavLink>
+        <button
+          onClick={handleLogout}
+          title={compact ? 'Sign out' : undefined}
+          className={clsx(
+            'w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-sm font-medium transition-colors text-[#25292e] dark:text-[#adbac7] hover:bg-[#ffebe9] hover:text-[#cf222e]',
+            compact ? 'justify-center' : ''
+          )}
+        >
+          <LogOut className="w-4 h-4 flex-shrink-0" />
+          {!compact && 'Sign out'}
+        </button>
+        {!compact && user && (
+          <p className="text-xs text-[#59636e] dark:text-[#768390] px-2 pt-1 truncate">
+            {user.username} · {user.role}
+          </p>
+        )}
         {!compact && (
-          <p className="text-xs text-[#59636e] dark:text-[#768390] px-2 pt-1">
+          <p className="text-xs text-[#59636e] dark:text-[#768390] px-2">
             v{config.appVersion}
           </p>
         )}

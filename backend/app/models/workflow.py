@@ -29,6 +29,7 @@ class Workflow(TimestampMixin, Base):
     # {"nodes": [{"id", "job_id", "label", "position": {"x", "y"}}], "edges": [{"id", "source", "target"}]}
     definition: Mapped[Dict[str, Any]] = mapped_column(JSONType, nullable=False, default=empty_definition)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, index=True)
+    is_template: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
 
     executions: Mapped[List["WorkflowExecution"]] = relationship(
         back_populates="workflow", cascade="all, delete-orphan", passive_deletes=True
@@ -63,6 +64,10 @@ class WorkflowExecution(Base):
     started_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Per-node results for control-flow nodes (if/switch/fail/foreach/etc.)
+    # {"node_id": {"status","branch","variables_set","expression","duration_ms","error"}}
+    node_results: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSONType, nullable=True)
+    dry_run: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
 
     workflow: Mapped["Workflow"] = relationship(back_populates="executions")
     executions: Mapped[List["Execution"]] = relationship(

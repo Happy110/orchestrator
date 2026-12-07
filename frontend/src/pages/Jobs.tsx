@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { jobsApi } from '../api/jobs'
+import { useHasPermission } from '../hooks/usePermissions'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
@@ -11,6 +12,8 @@ import { Plus, Play, Copy, Trash2, Search, Briefcase } from 'lucide-react'
 
 export function Jobs() {
   const navigate = useNavigate()
+  const canEdit = useHasPermission('jobs', 'edit')
+  const canDelete = useHasPermission('jobs', 'delete')
   const [jobs, setJobs] = useState<Job[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -97,7 +100,7 @@ export function Jobs() {
               Delete {selected.size} selected
             </Button>
           )}
-          <Button icon={<Plus className="w-3.5 h-3.5" />} onClick={() => navigate('/jobs/new')}>New Job</Button>
+          <Button icon={<Plus className="w-3.5 h-3.5" />} onClick={() => navigate('/jobs/new')} disabled={!canEdit}>New Job</Button>
         </div>
       </div>
 
@@ -162,11 +165,11 @@ export function Jobs() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
-                      <button onClick={() => handleRun(job.id)} className="p-1.5 rounded-md hover:bg-[#ddf4ff] text-[#0969da] transition-colors" title="Run">
+                      <button onClick={() => handleRun(job.id)} disabled={!canEdit} className="p-1.5 rounded-md hover:bg-[#ddf4ff] text-[#0969da] transition-colors disabled:opacity-30 disabled:cursor-not-allowed" title="Run">
                         {runningId === job.id ? <Spinner className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                       </button>
-                      <button onClick={() => handleClone(job.id)} className="p-1.5 rounded-md hover:bg-[#eff2f5] text-[#59636e] transition-colors" title="Clone"><Copy className="w-3.5 h-3.5" /></button>
-                      <button onClick={() => handleDelete(job.id)} className="p-1.5 rounded-md hover:bg-[#ffebe9] text-[#59636e] hover:text-[#cf222e] transition-colors" title="Delete"><Trash2 className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => handleClone(job.id)} disabled={!canEdit} className="p-1.5 rounded-md hover:bg-[#eff2f5] text-[#59636e] transition-colors disabled:opacity-30 disabled:cursor-not-allowed" title="Clone"><Copy className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => handleDelete(job.id)} disabled={!canDelete} className="p-1.5 rounded-md hover:bg-[#ffebe9] text-[#59636e] hover:text-[#cf222e] transition-colors disabled:opacity-30 disabled:cursor-not-allowed" title="Delete"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
                   </td>
                 </tr>

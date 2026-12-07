@@ -1,6 +1,6 @@
 """Workflow schemas, including the DAG definition format."""
 
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -8,6 +8,36 @@ from app.models.execution import ExecutionStatus
 from app.schemas.common import ORMModel, UTCDateTime, blank_to_none
 from app.schemas.execution import ExecutionRead
 from app.utils.dag import topological_sort, validate_dag
+
+# Node types that do not require a job_id or workflow_id
+CONTROL_NODE_TYPES = {
+    "if", "switch", "fail",
+    "foreach", "until",
+    "filter", "conditional_split", "derived_column", "validate",
+    "set_var", "get_var",
+    # Phase 6 — parallel
+    "fork", "join",
+    # Phase 7 — integration
+    "delay", "webhook", "notify",
+    # Phase 8 — error handling
+    "try_catch", "retry_wrapper",
+    # Phase 9 — human gate / merge / timer
+    "approve", "merge", "timer",
+    # Phase 10 — data transformation
+    "jsonpath", "template", "map_transform", "reduce_transform",
+    # Phase 11 — integration
+    "db_query", "file_op", "cache_op",
+    # Phase 12 — sub-workflow / events
+    "subflow", "emit_event", "wait_event",
+    # Phase 13 — metrics / audit
+    "counter", "checkpoint", "audit_log",
+    # Phase 14 — AI / LLM
+    "llm_call", "prompt_template", "classifier",
+    # Phase 15 — canvas enhancements
+    "group", "sticky", "breakpoint",
+}
+
+EdgeCondition = Literal["on_success", "on_failure", "on_completion", "on_skipped"]
 
 
 class NodePosition(BaseModel):
@@ -17,24 +47,25 @@ class NodePosition(BaseModel):
 
 class WorkflowNode(BaseModel):
     id: str = Field(..., min_length=1, max_length=100)
-    # Exactly one of job_id or workflow_id must be set
     job_id: Optional[int] = Field(None, ge=1)
     job_name: Optional[str] = Field(None, max_length=255)
     workflow_id: Optional[int] = Field(None, ge=1)
     workflow_name: Optional[str] = Field(None, max_length=255)
-    node_type: Optional[str] = Field(None, max_length=32)   # 'job' | 'workflow'
+    node_type: Optional[str] = Field(None, max_length=32)
     label: Optional[str] = Field(None, max_length=255)
     position: NodePosition = Field(default_factory=NodePosition)
+    # Per-node configuration for control-flow nodes
+    config: Dict[str, Any] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _check_target(self) -> "WorkflowNode":
         has_job = self.job_id is not None
         has_wf  = self.workflow_id is not None
-        if not has_job and not has_wf:
+        is_control = self.node_type in CONTROL_NODE_TYPES
+        if not has_job and not has_wf and not is_control:
             raise ValueError("Each node must have either 'job_id' or 'workflow_id'")
         if has_job and has_wf:
             raise ValueError("A node cannot have both 'job_id' and 'workflow_id'")
-        # Normalise node_type
         if self.node_type is None:
             self.node_type = "workflow" if has_wf else "job"
         return self
@@ -44,6 +75,10 @@ class WorkflowEdge(BaseModel):
     id: Optional[str] = Field(None, max_length=250)
     source: str = Field(..., min_length=1, max_length=100)
     target: str = Field(..., min_length=1, max_length=100)
+    # Which output handle on the source node this edge comes from (for If/Switch nodes)
+    source_handle: Optional[str] = Field(None, max_length=100)
+    # Execution condition: when should this edge allow the target to run?
+    condition: EdgeCondition = "on_success"
 
 
 class WorkflowDefinition(BaseModel):

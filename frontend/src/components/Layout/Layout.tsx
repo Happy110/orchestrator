@@ -1,6 +1,8 @@
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet, useLocation, Navigate } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { Header } from './Header'
+import { useAppStore } from '../../store'
+import { useFetchPermissions } from '../../hooks/usePermissions'
 
 const titles: Record<string, string> = {
   '/': 'Dashboard',
@@ -12,11 +14,21 @@ const titles: Record<string, string> = {
   '/schedules/new': 'New Schedule',
   '/variables': 'Variables',
   '/variables/new': 'New Variable',
+  '/users': 'Users',
+  '/users/new': 'New User',
+  '/roles': 'Roles',
+  '/roles/new': 'New Role',
   '/settings': 'Settings',
 }
 
 export function Layout() {
   const { pathname } = useLocation()
+  const isAuthenticated = useAppStore(s => s.isAuthenticated)
+  useFetchPermissions()
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />
+  }
 
   let title = titles[pathname]
   if (!title) {
