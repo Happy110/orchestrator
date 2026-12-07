@@ -177,28 +177,28 @@ function autoLayout(nodes: Node[], edges: Edge[]): Node[] {
 // ---------------------------------------------------------------------------
 // Job type config
 // ---------------------------------------------------------------------------
-const JOB_TYPE_CFG: Record<string, { label: string; icon: React.ElementType; bg: string; text: string; border: string }> = {
-  command:    { label: 'CMD',    icon: Terminal,  bg: 'bg-indigo-100', text: 'text-indigo-700', border: 'border-indigo-400' },
-  shell:      { label: 'Shell',  icon: Code2,     bg: 'bg-purple-100', text: 'text-purple-700', border: 'border-purple-400' },
-  python:     { label: 'Python', icon: FileCode,  bg: 'bg-blue-100',   text: 'text-blue-700',   border: 'border-blue-400'   },
-  powershell: { label: 'PS',     icon: Cpu,       bg: 'bg-green-100',  text: 'text-green-700',  border: 'border-green-400'  },
-  batch:      { label: 'Batch',  icon: Zap,       bg: 'bg-orange-100', text: 'text-orange-700', border: 'border-orange-400' },
+const JOB_TYPE_CFG: Record<string, { label: string; icon: React.ElementType; strip: string; badge: string }> = {
+  command:    { label: 'CMD',    icon: Terminal,  strip: 'bg-[#0F6E66]',  badge: 'bg-[#0F6E66]/10 text-[#0F6E66] dark:bg-[#5EEAD4]/10 dark:text-[#5EEAD4]' },
+  shell:      { label: 'Shell',  icon: Code2,     strip: 'bg-purple-500', badge: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300' },
+  python:     { label: 'Python', icon: FileCode,  strip: 'bg-blue-500',   badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' },
+  powershell: { label: 'PS',     icon: Cpu,       strip: 'bg-green-500',  badge: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300' },
+  batch:      { label: 'Batch',  icon: Zap,       strip: 'bg-orange-500', badge: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300' },
 }
 
-const HANDLE_T = { background: '#6366f1', width: 12, height: 12, border: '2px solid white', left: -6,  boxShadow: '0 0 0 2px #6366f1', cursor: 'crosshair' as const }
-const HANDLE_S = { background: '#10b981', width: 12, height: 12, border: '2px solid white', right: -6, boxShadow: '0 0 0 2px #10b981', cursor: 'crosshair' as const }
+const HANDLE_T = { background: '#5A6888', width: 10, height: 10, border: '2px solid white', left: -5, boxShadow: '0 0 0 2px #5A6888', cursor: 'crosshair' as const }
+const HANDLE_S = { background: '#0F6E66', width: 10, height: 10, border: '2px solid white', right: -5, boxShadow: '0 0 0 2px #0F6E66', cursor: 'crosshair' as const }
 
 // ---------------------------------------------------------------------------
-// Shared node action bar (shows on hover, sits at bottom of card)
+// Shared node action bar
 // ---------------------------------------------------------------------------
 function NodeActions({ onEdit, onRemove }: { onEdit?: () => void; onRemove: () => void }) {
   return (
-    <div className="node-actions absolute bottom-0 left-0 right-0 flex border-t border-gray-100 rounded-b-2xl overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+    <div className="node-actions absolute bottom-0 left-0 right-0 flex border-t border-[#D5DCEA] dark:border-[#25304A] rounded-b-[14px] overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-150">
       {onEdit && (
         <button
           onMouseDown={e => e.stopPropagation()}
           onClick={e => { e.stopPropagation(); onEdit() }}
-          className="flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] text-gray-500 hover:bg-blue-50 hover:text-blue-600 transition-colors bg-gray-50"
+          className="flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] text-[#47536B] hover:bg-[#EDF1F8] hover:text-[#0F6E66] dark:hover:bg-[#151D30] dark:hover:text-[#5EEAD4] transition-colors bg-white dark:bg-[#0E1422]"
         >
           <ExternalLink className="w-2.5 h-2.5" /> Edit
         </button>
@@ -206,7 +206,7 @@ function NodeActions({ onEdit, onRemove }: { onEdit?: () => void; onRemove: () =
       <button
         onMouseDown={e => e.stopPropagation()}
         onClick={e => { e.stopPropagation(); onRemove() }}
-        className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] text-gray-500 hover:bg-rose-50 hover:text-rose-600 transition-colors bg-gray-50 ${onEdit ? 'border-l border-gray-100' : ''}`}
+        className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] text-[#47536B] hover:bg-[#B81C34]/10 hover:text-[#B81C34] dark:hover:text-[#FF6B7A] transition-colors bg-white dark:bg-[#0E1422] ${onEdit ? 'border-l border-[#D5DCEA] dark:border-[#25304A]' : ''}`}
       >
         <Trash2 className="w-2.5 h-2.5" /> Remove
       </button>
@@ -215,28 +215,38 @@ function NodeActions({ onEdit, onRemove }: { onEdit?: () => void; onRemove: () =
 }
 
 // ---------------------------------------------------------------------------
-// Custom node — Job
+// Custom node — Job  (220×88, left color strip)
 // ---------------------------------------------------------------------------
 interface JobNodeData {
   label: string
   job_type?: string
   job_id?: number
+  command?: string
   onRemove?: (id: string) => void
   onEditJob?: (jobId: number) => void
 }
 function JobNode({ data, selected }: NodeProps<JobNodeData>) {
   const nodeId = useNodeId()
-  const cfg = JOB_TYPE_CFG[data.job_type ?? ''] ?? { label: 'Job', icon: Zap, bg: 'bg-gray-100', text: 'text-gray-600', border: 'border-gray-300' }
+  const cfg = JOB_TYPE_CFG[data.job_type ?? ''] ?? { label: 'Job', icon: Zap, strip: 'bg-[#5A6888]', badge: 'bg-[#EDF1F8] text-[#47536B]' }
   const Icon = cfg.icon
   return (
-    <div className={`group relative bg-white rounded-2xl border-2 transition-all duration-150 min-w-[180px] max-w-[220px] pb-6
-      ${selected ? 'border-indigo-500 shadow-lg shadow-indigo-100' : `${cfg.border} hover:shadow-md`}`}>
-      <Handle type="target" position={Position.Left} style={HANDLE_T} />
-      <div className="px-4 pt-3 pb-1">
-        <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold mb-2 ${cfg.bg} ${cfg.text}`}>
-          <Icon className="w-3 h-3" />{cfg.label}
+    <div className={`group relative flex overflow-hidden rounded-[14px] border transition-all duration-150 w-[220px] min-h-[72px] pb-6
+      bg-white dark:bg-[#0E1422]
+      ${selected
+        ? 'border-[#0F6E66] dark:border-[#5EEAD4] shadow-lg shadow-[#0F6E66]/10'
+        : 'border-[#D5DCEA] dark:border-[#25304A] hover:shadow-md hover:border-[#0F6E66]/40 dark:hover:border-[#5EEAD4]/30'
+      }`}>
+      {/* Left color strip */}
+      <div className={`w-1 flex-shrink-0 ${cfg.strip}`} />
+      <Handle type="target" position={Position.Left} style={{ ...HANDLE_T, left: -5 }} />
+      <div className="flex-1 px-3 pt-2.5 pb-1 min-w-0">
+        <div className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold mb-1.5 ${cfg.badge}`}>
+          <Icon className="w-2.5 h-2.5" />{cfg.label}
         </div>
-        <p className="text-sm font-semibold text-gray-800 leading-tight truncate">{data.label}</p>
+        <p className="text-[13px] font-semibold leading-tight truncate text-[#0F1729] dark:text-[#EAF0FF]">{data.label}</p>
+        {data.command && (
+          <p className="text-[10px] text-[#9AA8C7] truncate mt-0.5 font-mono">{data.command}</p>
+        )}
       </div>
       <Handle type="source" position={Position.Right} style={HANDLE_S} />
       <NodeActions
@@ -260,14 +270,19 @@ interface WorkflowNodeData {
 function WorkflowNodeCard({ data, selected }: NodeProps<WorkflowNodeData>) {
   const nodeId = useNodeId()
   return (
-    <div className={`group relative bg-white rounded-2xl border-2 transition-all duration-150 min-w-[180px] max-w-[220px] pb-6
-      ${selected ? 'border-indigo-500 shadow-lg shadow-indigo-100' : 'border-indigo-300 hover:shadow-md'}`}>
-      <Handle type="target" position={Position.Left} style={HANDLE_T} />
-      <div className="px-4 pt-3 pb-1">
-        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold mb-2 bg-indigo-100 text-indigo-700">
-          <GitBranch className="w-3 h-3" /> Workflow
+    <div className={`group relative flex overflow-hidden rounded-[14px] border transition-all duration-150 w-[220px] min-h-[72px] pb-6
+      bg-white dark:bg-[#0E1422]
+      ${selected
+        ? 'border-purple-500 shadow-lg shadow-purple-500/10'
+        : 'border-[#D5DCEA] dark:border-[#25304A] hover:shadow-md hover:border-purple-400/50'
+      }`}>
+      <div className="w-1 flex-shrink-0 bg-purple-500" />
+      <Handle type="target" position={Position.Left} style={{ ...HANDLE_T, left: -5 }} />
+      <div className="flex-1 px-3 pt-2.5 pb-1 min-w-0">
+        <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold mb-1.5 bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
+          <GitBranch className="w-2.5 h-2.5" /> Workflow
         </div>
-        <p className="text-sm font-semibold text-gray-800 leading-tight truncate">{data.label}</p>
+        <p className="text-[13px] font-semibold leading-tight truncate text-[#0F1729] dark:text-[#EAF0FF]">{data.label}</p>
       </div>
       <Handle type="source" position={Position.Right} style={HANDLE_S} />
       <NodeActions
@@ -283,8 +298,11 @@ function WorkflowNodeCard({ data, selected }: NodeProps<WorkflowNodeData>) {
 // ---------------------------------------------------------------------------
 function ValidationToast({ message, type }: { message: string; type: 'error' | 'success' }) {
   return (
-    <div className={`flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium
-      ${type === 'error' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
+    <div className={`flex items-center gap-2 px-4 py-2.5 rounded-[20px] shadow-lg text-sm font-medium border
+      ${type === 'error'
+        ? 'bg-white dark:bg-[#0E1422] text-[#B81C34] dark:text-[#FF6B7A] border-[#B81C34] dark:border-[#FF6B7A]'
+        : 'bg-white dark:bg-[#0E1422] text-[#166F38] dark:text-[#4ADE80] border-[#166F38] dark:border-[#4ADE80]'
+      }`}>
       {type === 'error' ? <AlertTriangle className="w-4 h-4 flex-shrink-0" /> : <CheckCircle2 className="w-4 h-4 flex-shrink-0" />}
       {message}
     </div>
@@ -310,245 +328,217 @@ export interface WorkflowBuilderProps {
 }
 
 // ---------------------------------------------------------------------------
-// Palette — right panel (resizable) — no checkboxes, row highlight on select
+// Steps panel — left side, searchable groups
 // ---------------------------------------------------------------------------
 const DRAG_JOB = 'application/reactflow-job'
 const DRAG_WF  = 'application/reactflow-workflow'
-const PALETTE_DEFAULT = 224
-const PALETTE_MIN     = 160
-const PALETTE_MAX     = 420
-type PaletteTab = 'jobs' | 'workflows' | 'flow'
 
-const CONTROL_FLOW_ITEMS: { type: string; label: string; desc: string; icon: React.ElementType; color: string }[] = [
-  { type: 'if',                label: 'If Condition',      desc: 'TRUE / FALSE branch',   icon: GitBranch,            color: 'bg-amber-100 text-amber-700'   },
-  { type: 'switch',            label: 'Switch',            desc: 'Multi-case routing',    icon: Shuffle,              color: 'bg-purple-100 text-purple-700' },
-  { type: 'fail',              label: 'Fail',              desc: 'Terminate workflow',    icon: AlertTriangle,        color: 'bg-red-100 text-red-700'       },
-  { type: 'foreach',           label: 'ForEach',           desc: 'Iterate over a list',   icon: Repeat,               color: 'bg-green-100 text-green-700'   },
-  { type: 'until',             label: 'Until Loop',        desc: 'Loop / Exit branches',  icon: Repeat,               color: 'bg-cyan-100 text-cyan-700'     },
-  { type: 'filter',            label: 'Filter',            desc: 'Filter list by expr',   icon: Filter,               color: 'bg-teal-100 text-teal-700'     },
-  { type: 'conditional_split', label: 'Cond. Split',       desc: 'Split on condition',    icon: SplitSquareHorizontal, color: 'bg-orange-100 text-orange-700' },
-  { type: 'derived_column',    label: 'Derive Column',     desc: 'Compute & store value', icon: Columns,              color: 'bg-sky-100 text-sky-700'       },
-  { type: 'validate',          label: 'Validate',          desc: 'Check rules',           icon: CheckSquare,          color: 'bg-indigo-100 text-indigo-700' },
-  { type: 'set_var',           label: 'Set Variable',      desc: 'Assign a variable',     icon: Variable,             color: 'bg-violet-100 text-violet-700' },
-  { type: 'get_var',           label: 'Get Variable',      desc: 'Read a variable',       icon: Database,             color: 'bg-pink-100 text-pink-700'     },
-  // Phase 6 — Parallel
-  { type: 'fork',              label: 'Fork',              desc: 'Start parallel branches', icon: GitBranch,           color: 'bg-blue-100 text-blue-700'     },
-  { type: 'join',              label: 'Join',              desc: 'Merge parallel branches', icon: GitMerge,            color: 'bg-blue-100 text-blue-700'     },
-  // Phase 7 — Integration
-  { type: 'delay',             label: 'Delay',             desc: 'Wait N seconds',          icon: Clock,               color: 'bg-gray-100 text-gray-700'     },
-  { type: 'webhook',           label: 'Webhook',           desc: 'HTTP call',               icon: Globe,               color: 'bg-slate-100 text-slate-700'   },
-  { type: 'notify',            label: 'Notify',            desc: 'Send notification',       icon: Bell,                color: 'bg-yellow-100 text-yellow-700' },
-  // Phase 8 — Error Handling
-  { type: 'try_catch',         label: 'Try/Catch',         desc: 'Catch node failures',     icon: ShieldAlert,         color: 'bg-orange-100 text-orange-700' },
-  { type: 'retry_wrapper',     label: 'Retry',             desc: 'Retry on failure',        icon: RotateCcw,           color: 'bg-amber-100 text-amber-700'   },
-  // Phase 9 — Human Gate / Merge / Timer
-  { type: 'approve',           label: 'Approval Gate',     desc: 'Human-in-the-loop',       icon: UserCheck,           color: 'bg-yellow-100 text-yellow-700' },
-  { type: 'merge',             label: 'Merge',             desc: 'Collect multiple vars',   icon: GitMerge,            color: 'bg-slate-100 text-slate-700'   },
-  { type: 'timer',             label: 'Timer',             desc: 'Wait until datetime',     icon: Clock,               color: 'bg-indigo-100 text-indigo-700' },
-  // Phase 10 — Data Transform
-  { type: 'jsonpath',          label: 'JSONPath',          desc: 'Extract from JSON',       icon: Search,              color: 'bg-cyan-100 text-cyan-700'     },
-  { type: 'template',          label: 'Template',          desc: 'Render string template',  icon: FileText,            color: 'bg-lime-100 text-lime-700'     },
-  { type: 'map_transform',     label: 'Map Transform',     desc: 'Map list items',          icon: Shuffle,             color: 'bg-emerald-100 text-emerald-700'},
-  { type: 'reduce_transform',  label: 'Reduce Transform',  desc: 'Reduce list to value',    icon: Archive,             color: 'bg-teal-100 text-teal-700'     },
-  // Phase 11 — Integration
-  { type: 'db_query',          label: 'DB Query',          desc: 'Run database query',      icon: Database,            color: 'bg-blue-100 text-blue-800'     },
-  { type: 'file_op',           label: 'File Op',           desc: 'Read / write files',      icon: FolderOpen,          color: 'bg-stone-100 text-stone-700'   },
-  { type: 'cache_op',          label: 'Cache Op',          desc: 'Get / set / delete cache',icon: HardDrive,           color: 'bg-purple-100 text-purple-700' },
-  // Phase 12 — Sub-workflow / Events
-  { type: 'subflow',           label: 'Sub-Workflow',       desc: 'Invoke another workflow', icon: Layers,              color: 'bg-blue-100 text-blue-800'     },
-  { type: 'emit_event',        label: 'Emit Event',         desc: 'Publish to event bus',    icon: Radio,               color: 'bg-fuchsia-100 text-fuchsia-700'},
-  { type: 'wait_event',        label: 'Wait Event',         desc: 'Wait for event',          icon: Inbox,               color: 'bg-fuchsia-100 text-fuchsia-700'},
-  // Phase 13 — Metrics / Audit
-  { type: 'counter',           label: 'Counter',            desc: 'Increment a counter',     icon: Hash,                color: 'bg-rose-100 text-rose-700'     },
-  { type: 'checkpoint',        label: 'Checkpoint',         desc: 'Snapshot variables',      icon: CheckCircle2,        color: 'bg-green-100 text-green-700'   },
-  { type: 'audit_log',         label: 'Audit Log',          desc: 'Log with level',          icon: ClipboardList,       color: 'bg-slate-100 text-slate-700'   },
-  // Phase 14 — AI / LLM
-  { type: 'llm_call',          label: 'LLM Call',           desc: 'Call Anthropic Claude',   icon: Bot,                 color: 'bg-purple-100 text-purple-800' },
-  { type: 'prompt_template',   label: 'Prompt Template',    desc: 'Build prompt string',     icon: MessageSquare,       color: 'bg-violet-100 text-violet-700' },
-  { type: 'classifier',        label: 'Classifier',         desc: 'Rule-based classifier',   icon: Tag,                 color: 'bg-purple-100 text-purple-700' },
-  // Phase 15 — Canvas Enhancements
-  { type: 'group',             label: 'Group',              desc: 'Visual grouping box',     icon: Layers,              color: 'bg-blue-100 text-blue-600'     },
-  { type: 'sticky',            label: 'Sticky Note',        desc: 'Annotation / comment',    icon: FileText,            color: 'bg-yellow-100 text-yellow-700' },
-  { type: 'breakpoint',        label: 'Breakpoint',         desc: 'Debug pause point',       icon: AlertTriangle,       color: 'bg-red-100 text-red-700'       },
+// Group definitions for control-flow items
+type StepsGroup = 'Logic' | 'Data' | 'Variables' | 'AI' | 'Canvas'
+
+const CONTROL_FLOW_ITEMS: { type: string; label: string; desc: string; icon: React.ElementType; color: string; group: StepsGroup }[] = [
+  { type: 'if',                label: 'If Condition',      desc: 'TRUE / FALSE branch',   icon: GitBranch,            color: 'bg-amber-100 text-amber-700',   group: 'Logic'     },
+  { type: 'switch',            label: 'Switch',            desc: 'Multi-case routing',    icon: Shuffle,              color: 'bg-purple-100 text-purple-700', group: 'Logic'     },
+  { type: 'fail',              label: 'Fail',              desc: 'Terminate workflow',    icon: AlertTriangle,        color: 'bg-red-100 text-red-700',       group: 'Logic'     },
+  { type: 'foreach',           label: 'ForEach',           desc: 'Iterate over a list',   icon: Repeat,               color: 'bg-green-100 text-green-700',   group: 'Logic'     },
+  { type: 'until',             label: 'Until Loop',        desc: 'Loop / Exit branches',  icon: Repeat,               color: 'bg-cyan-100 text-cyan-700',     group: 'Logic'     },
+  { type: 'fork',              label: 'Fork',              desc: 'Start parallel branches',icon: GitBranch,            color: 'bg-blue-100 text-blue-700',     group: 'Logic'     },
+  { type: 'join',              label: 'Join',              desc: 'Merge parallel branches',icon: GitMerge,             color: 'bg-blue-100 text-blue-700',     group: 'Logic'     },
+  { type: 'try_catch',         label: 'Try/Catch',         desc: 'Catch node failures',   icon: ShieldAlert,          color: 'bg-orange-100 text-orange-700', group: 'Logic'     },
+  { type: 'retry_wrapper',     label: 'Retry',             desc: 'Retry on failure',      icon: RotateCcw,            color: 'bg-amber-100 text-amber-700',   group: 'Logic'     },
+  { type: 'approve',           label: 'Approval Gate',     desc: 'Human-in-the-loop',     icon: UserCheck,            color: 'bg-yellow-100 text-yellow-700', group: 'Logic'     },
+  { type: 'merge',             label: 'Merge',             desc: 'Collect multiple vars',  icon: GitMerge,             color: 'bg-slate-100 text-slate-700',   group: 'Logic'     },
+  { type: 'timer',             label: 'Timer',             desc: 'Wait until datetime',   icon: Clock,                color: 'bg-indigo-100 text-indigo-700', group: 'Logic'     },
+  { type: 'delay',             label: 'Delay',             desc: 'Wait N seconds',        icon: Clock,                color: 'bg-gray-100 text-gray-700',     group: 'Logic'     },
+  { type: 'webhook',           label: 'Webhook',           desc: 'HTTP call',             icon: Globe,                color: 'bg-slate-100 text-slate-700',   group: 'Logic'     },
+  { type: 'notify',            label: 'Notify',            desc: 'Send notification',     icon: Bell,                 color: 'bg-yellow-100 text-yellow-700', group: 'Logic'     },
+  { type: 'subflow',           label: 'Sub-Workflow',       desc: 'Invoke another workflow',icon: Layers,              color: 'bg-blue-100 text-blue-800',     group: 'Logic'     },
+  { type: 'emit_event',        label: 'Emit Event',         desc: 'Publish to event bus',  icon: Radio,               color: 'bg-fuchsia-100 text-fuchsia-700',group: 'Logic'    },
+  { type: 'wait_event',        label: 'Wait Event',         desc: 'Wait for event',        icon: Inbox,               color: 'bg-fuchsia-100 text-fuchsia-700',group: 'Logic'    },
+  { type: 'breakpoint',        label: 'Breakpoint',         desc: 'Debug pause point',     icon: AlertTriangle,       color: 'bg-red-100 text-red-700',        group: 'Logic'    },
+  { type: 'filter',            label: 'Filter',            desc: 'Filter list by expr',   icon: Filter,               color: 'bg-teal-100 text-teal-700',     group: 'Data'      },
+  { type: 'conditional_split', label: 'Cond. Split',       desc: 'Split on condition',    icon: SplitSquareHorizontal,color: 'bg-orange-100 text-orange-700', group: 'Data'      },
+  { type: 'derived_column',    label: 'Derive Column',     desc: 'Compute & store value', icon: Columns,              color: 'bg-sky-100 text-sky-700',       group: 'Data'      },
+  { type: 'validate',          label: 'Validate',          desc: 'Check rules',           icon: CheckSquare,          color: 'bg-indigo-100 text-indigo-700', group: 'Data'      },
+  { type: 'jsonpath',          label: 'JSONPath',          desc: 'Extract from JSON',     icon: Search,               color: 'bg-cyan-100 text-cyan-700',     group: 'Data'      },
+  { type: 'template',          label: 'Template',          desc: 'Render string template',icon: FileText,             color: 'bg-lime-100 text-lime-700',     group: 'Data'      },
+  { type: 'map_transform',     label: 'Map Transform',     desc: 'Map list items',        icon: Shuffle,              color: 'bg-emerald-100 text-emerald-700',group: 'Data'     },
+  { type: 'reduce_transform',  label: 'Reduce Transform',  desc: 'Reduce list to value',  icon: Archive,              color: 'bg-teal-100 text-teal-700',     group: 'Data'      },
+  { type: 'db_query',          label: 'DB Query',          desc: 'Run database query',    icon: Database,             color: 'bg-blue-100 text-blue-800',     group: 'Data'      },
+  { type: 'file_op',           label: 'File Op',           desc: 'Read / write files',    icon: FolderOpen,           color: 'bg-stone-100 text-stone-700',   group: 'Data'      },
+  { type: 'cache_op',          label: 'Cache Op',          desc: 'Get / set cache',       icon: HardDrive,            color: 'bg-purple-100 text-purple-700', group: 'Data'      },
+  { type: 'set_var',           label: 'Set Variable',      desc: 'Assign a variable',     icon: Variable,             color: 'bg-violet-100 text-violet-700', group: 'Variables' },
+  { type: 'get_var',           label: 'Get Variable',      desc: 'Read a variable',       icon: Database,             color: 'bg-pink-100 text-pink-700',     group: 'Variables' },
+  { type: 'counter',           label: 'Counter',           desc: 'Increment a counter',   icon: Hash,                 color: 'bg-rose-100 text-rose-700',     group: 'Variables' },
+  { type: 'checkpoint',        label: 'Checkpoint',        desc: 'Snapshot variables',    icon: CheckCircle2,         color: 'bg-green-100 text-green-700',   group: 'Variables' },
+  { type: 'audit_log',         label: 'Audit Log',         desc: 'Log with level',        icon: ClipboardList,        color: 'bg-slate-100 text-slate-700',   group: 'Variables' },
+  { type: 'llm_call',          label: 'LLM Call',          desc: 'Call Anthropic Claude', icon: Bot,                  color: 'bg-purple-100 text-purple-800', group: 'AI'        },
+  { type: 'prompt_template',   label: 'Prompt Template',   desc: 'Build prompt string',   icon: MessageSquare,        color: 'bg-violet-100 text-violet-700', group: 'AI'        },
+  { type: 'classifier',        label: 'Classifier',        desc: 'Rule-based classifier', icon: Tag,                  color: 'bg-purple-100 text-purple-700', group: 'AI'        },
+  { type: 'group',             label: 'Group',             desc: 'Visual grouping box',   icon: Layers,               color: 'bg-blue-100 text-blue-600',     group: 'Canvas'    },
+  { type: 'sticky',            label: 'Sticky Note',       desc: 'Annotation / comment',  icon: FileText,             color: 'bg-yellow-100 text-yellow-700', group: 'Canvas'    },
 ]
 
-function Palette({ jobs, workflows, onAddJob, onAddWorkflow, onAddMultiple, onAddControlNode }: {
+// ---------------------------------------------------------------------------
+// Steps panel — left side, searchable groups
+// ---------------------------------------------------------------------------
+function StepsPanel({ jobs, workflows, onAddJob, onAddWorkflow, onAddControlNode }: {
   jobs: Job[]
   workflows: Workflow[]
   onAddJob: (job: Job) => void
   onAddWorkflow: (wf: Workflow) => void
-  onAddMultiple: (jobs: Job[], wfs: Workflow[]) => void
   onAddControlNode: (type: string) => void
 }) {
-  const [tab, setTab]           = useState<PaletteTab>('jobs')
-  const [search, setSearch]     = useState('')
-  const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [width, setWidth]       = useState(PALETTE_DEFAULT)
-  const [collapsed, setCollapsed] = useState(false)
-  const lastWidth = useRef(PALETTE_DEFAULT)
-  const dragging  = useRef(false)
+  const [search, setSearch] = useState('')
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const [recentTypes, setRecentTypes] = useState<string[]>([])
 
-  const onResizeMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault()
-    dragging.current = true
-    const startX = e.clientX, startW = width
-    const onMove = (ev: MouseEvent) => {
-      if (!dragging.current) return
-      const next = Math.min(PALETTE_MAX, Math.max(0, startW + (startX - ev.clientX)))
-      if (next < PALETTE_MIN) { setCollapsed(true) }
-      else { setCollapsed(false); setWidth(next); lastWidth.current = next }
-    }
-    const onUp = () => { dragging.current = false; window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp) }
-    window.addEventListener('mousemove', onMove)
-    window.addEventListener('mouseup', onUp)
+  const q = search.toLowerCase()
+
+  const toggleGroup = (g: string) =>
+    setCollapsed(s => { const n = new Set(s); n.has(g) ? n.delete(g) : n.add(g); return n })
+
+  const addCfNode = (type: string) => {
+    onAddControlNode(type)
+    setRecentTypes(prev => [type, ...prev.filter(t => t !== type)].slice(0, 5))
   }
 
-  const expand = () => { setCollapsed(false); setWidth(lastWidth.current || PALETTE_DEFAULT) }
-  const toggle = (key: string) =>
-    setSelected(s => { const n = new Set(s); n.has(key) ? n.delete(key) : n.add(key); return n })
+  const filteredJobs = jobs.filter(j => !q || j.name.toLowerCase().includes(q) || j.job_type.includes(q))
+  const filteredWfs  = workflows.filter(w => !q || w.name.toLowerCase().includes(q))
 
-  const filteredJobs = jobs.filter(j => j.name.toLowerCase().includes(search.toLowerCase()))
-  const filteredWfs  = workflows.filter(w => w.name.toLowerCase().includes(search.toLowerCase()))
-  const items = tab === 'jobs'
-    ? filteredJobs.map(j => ({ id: j.id, name: j.name, sub: j.job_type, key: `job-${j.id}` }))
-    : filteredWfs.map(w => ({ id: w.id, name: w.name, sub: `${w.definition?.nodes?.length ?? 0} nodes`, key: `wf-${w.id}` }))
+  const groups: { key: string; label: string; items: typeof CONTROL_FLOW_ITEMS }[] = [
+    { key: 'Logic',     label: 'Logic',     items: CONTROL_FLOW_ITEMS.filter(i => i.group === 'Logic'     && (!q || i.label.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q))) },
+    { key: 'Data',      label: 'Data',      items: CONTROL_FLOW_ITEMS.filter(i => i.group === 'Data'      && (!q || i.label.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q))) },
+    { key: 'Variables', label: 'Variables', items: CONTROL_FLOW_ITEMS.filter(i => i.group === 'Variables' && (!q || i.label.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q))) },
+    { key: 'AI',        label: 'AI',        items: CONTROL_FLOW_ITEMS.filter(i => i.group === 'AI'        && (!q || i.label.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q))) },
+    { key: 'Canvas',    label: 'Canvas',    items: CONTROL_FLOW_ITEMS.filter(i => i.group === 'Canvas'    && (!q || i.label.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q))) },
+  ]
 
-  if (collapsed) {
+  const recentItems = recentTypes
+    .map(t => CONTROL_FLOW_ITEMS.find(i => i.type === t))
+    .filter(Boolean) as typeof CONTROL_FLOW_ITEMS
+
+  const SectionItem = ({ item }: { item: typeof CONTROL_FLOW_ITEMS[0] }) => {
+    const Icon = item.icon
     return (
-      <div className="flex-shrink-0 flex" style={{ width: 28 }}>
-        <div onMouseDown={onResizeMouseDown} className="w-1 cursor-col-resize hover:bg-indigo-400 bg-gray-200 transition-colors self-stretch" />
-        <button onClick={expand} className="flex-1 flex flex-col items-center justify-center gap-2 bg-gray-50 border-l border-gray-200 hover:bg-indigo-50 transition-colors">
-          <ChevronLeft className="w-4 h-4 text-gray-400" />
-          <span className="text-[10px] text-gray-400 font-medium" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>Panel</span>
-        </button>
-      </div>
+      <button type="button" onClick={() => addCfNode(item.type)}
+        className="w-full flex items-center gap-2 px-2 py-1.5 rounded-[8px] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] transition-colors text-left group/item">
+        <div className={`w-6 h-6 rounded-[6px] flex-shrink-0 flex items-center justify-center ${item.color}`}>
+          <Icon className="w-3.5 h-3.5" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-xs font-medium text-[#0F1729] dark:text-[#EAF0FF] truncate">{item.label}</p>
+          <p className="text-[10px] text-[#9AA8C7] truncate">{item.desc}</p>
+        </div>
+        <span className="text-[9px] text-[#9AA8C7] opacity-0 group-hover/item:opacity-100 font-medium transition-opacity pr-1">+</span>
+      </button>
     )
   }
 
   return (
-    <div className="flex-shrink-0 flex" style={{ width }}>
-      <div onMouseDown={onResizeMouseDown} className="w-1.5 cursor-col-resize hover:bg-indigo-400 bg-gray-200 transition-colors self-stretch flex-shrink-0" />
-      <div className="flex-1 flex flex-col border-l border-gray-200 bg-gray-50 overflow-hidden min-w-0">
-        {/* Tabs */}
-        <div className="flex border-b border-gray-200 flex-shrink-0">
-          {(['jobs', 'workflows', 'flow'] as PaletteTab[]).map(t => (
-            <button key={t} onClick={() => { setTab(t); setSearch(''); setSelected(new Set()) }}
-              className={`flex-1 py-2 text-[11px] font-semibold uppercase tracking-wide transition-colors ${tab === t ? 'bg-white text-indigo-600 border-b-2 border-indigo-500' : 'text-gray-400 hover:text-gray-600'}`}>
-              {t === 'jobs' ? `Jobs` : t === 'workflows' ? `Flows` : 'Flow'}
+    <div className="flex-shrink-0 w-64 flex flex-col border-r border-[#D5DCEA] dark:border-[#25304A] bg-white dark:bg-[#0E1422] overflow-hidden">
+      {/* Search */}
+      <div className="px-3 py-2.5 border-b border-[#D5DCEA] dark:border-[#25304A] flex-shrink-0">
+        <div className="relative">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#9AA8C7]" />
+          <input
+            value={search} onChange={e => setSearch(e.target.value)}
+            placeholder="Search steps…"
+            className="w-full pl-8 pr-3 py-1.5 text-xs rounded-[8px] border border-[#D5DCEA] dark:border-[#5A6888] bg-[#F5F7FB] dark:bg-[#151D30] text-[#0F1729] dark:text-[#EAF0FF] placeholder:text-[#9AA8C7] focus:outline-none focus:ring-2 focus:ring-[#0F6E66]/30 dark:focus:ring-[#5EEAD4]/30"
+          />
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto py-1">
+        {/* Recent */}
+        {!q && recentItems.length > 0 && (
+          <div className="px-2 py-1">
+            <p className="text-[9px] font-bold text-[#9AA8C7] uppercase tracking-widest px-2 pb-1">Recent</p>
+            {recentItems.map(item => <SectionItem key={item.type} item={item} />)}
+          </div>
+        )}
+
+        {/* Jobs */}
+        {(!q || filteredJobs.length > 0) && (
+          <div className="px-2 py-1">
+            <button onClick={() => toggleGroup('Jobs')}
+              className="w-full flex items-center justify-between px-2 py-1 text-[9px] font-bold text-[#9AA8C7] uppercase tracking-widest hover:text-[#47536B] dark:hover:text-[#EAF0FF] transition-colors">
+              <span>Jobs {filteredJobs.length > 0 && <span className="normal-case font-normal ml-1 text-[#9AA8C7]">({filteredJobs.length})</span>}</span>
+              <ChevronLeft className={`w-3 h-3 transition-transform ${collapsed.has('Jobs') ? 'rotate-90' : '-rotate-90'}`} />
             </button>
-          ))}
-        </div>
-
-        {/* Search (not shown for flow tab) */}
-        {tab !== 'flow' && (
-          <div className="px-2 pt-2 pb-1 flex-shrink-0">
-            <input className="w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
-              placeholder={`Search ${tab}…`} value={search} onChange={e => setSearch(e.target.value)} />
+            {!collapsed.has('Jobs') && (
+              filteredJobs.length === 0
+                ? <p className="text-[10px] text-[#9AA8C7] px-2 py-1">No jobs found</p>
+                : filteredJobs.map(job => {
+                    const cfg = JOB_TYPE_CFG[job.job_type ?? ''] ?? { label: 'Job', icon: Zap, strip: 'bg-[#5A6888]', badge: 'bg-[#EDF1F8] text-[#47536B]' }
+                    const Icon = cfg.icon
+                    return (
+                      <button key={job.id} type="button"
+                        onClick={() => onAddJob(job)}
+                        draggable
+                        onDragStart={e => { e.dataTransfer.setData(DRAG_JOB, String(job.id)); e.dataTransfer.effectAllowed = 'copy' }}
+                        className="w-full flex items-center gap-2 px-2 py-1.5 rounded-[8px] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] transition-colors text-left group/item">
+                        <div className={`w-6 h-6 rounded-[6px] flex-shrink-0 flex items-center justify-center ${cfg.badge}`}>
+                          <Icon className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-[#0F1729] dark:text-[#EAF0FF] truncate">{job.name}</p>
+                          <p className="text-[10px] text-[#9AA8C7]">{cfg.label}</p>
+                        </div>
+                        <span className="text-[9px] text-[#9AA8C7] opacity-0 group-hover/item:opacity-100 font-medium transition-opacity pr-1">+</span>
+                      </button>
+                    )
+                  })
+            )}
           </div>
         )}
 
-        {/* Multi-add bar */}
-        {selected.size > 0 && (
-          <div className="mx-2 mb-1 flex items-center gap-1.5 flex-shrink-0">
-            <span className="text-[11px] text-indigo-600 font-medium flex-1">{selected.size} selected</span>
-            <button
-              onClick={() => {
-                onAddMultiple(jobs.filter(j => selected.has(`job-${j.id}`)), workflows.filter(w => selected.has(`wf-${w.id}`)))
-                setSelected(new Set())
-              }}
-              className="flex items-center gap-1 px-2 py-1 rounded-md bg-indigo-600 text-white text-[11px] font-semibold hover:bg-indigo-700">
-              + Add
+        {/* Flows */}
+        {(!q || filteredWfs.length > 0) && (
+          <div className="px-2 py-1">
+            <button onClick={() => toggleGroup('Flows')}
+              className="w-full flex items-center justify-between px-2 py-1 text-[9px] font-bold text-[#9AA8C7] uppercase tracking-widest hover:text-[#47536B] dark:hover:text-[#EAF0FF] transition-colors">
+              <span>Flows {filteredWfs.length > 0 && <span className="normal-case font-normal ml-1 text-[#9AA8C7]">({filteredWfs.length})</span>}</span>
+              <ChevronLeft className={`w-3 h-3 transition-transform ${collapsed.has('Flows') ? 'rotate-90' : '-rotate-90'}`} />
             </button>
-            <button onClick={() => setSelected(new Set())} className="text-[11px] text-gray-400 hover:text-gray-600 px-1">✕</button>
+            {!collapsed.has('Flows') && (
+              filteredWfs.length === 0
+                ? <p className="text-[10px] text-[#9AA8C7] px-2 py-1">No flows found</p>
+                : filteredWfs.map(wf => (
+                    <button key={wf.id} type="button"
+                      onClick={() => onAddWorkflow(wf)}
+                      draggable
+                      onDragStart={e => { e.dataTransfer.setData(DRAG_WF, String(wf.id)); e.dataTransfer.effectAllowed = 'copy' }}
+                      className="w-full flex items-center gap-2 px-2 py-1.5 rounded-[8px] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] transition-colors text-left group/item">
+                      <div className="w-6 h-6 rounded-[6px] flex-shrink-0 flex items-center justify-center bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
+                        <GitBranch className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-[#0F1729] dark:text-[#EAF0FF] truncate">{wf.name}</p>
+                        <p className="text-[10px] text-[#9AA8C7]">{wf.definition?.nodes?.length ?? 0} steps</p>
+                      </div>
+                      <span className="text-[9px] text-[#9AA8C7] opacity-0 group-hover/item:opacity-100 font-medium transition-opacity pr-1">+</span>
+                    </button>
+                  ))
+            )}
           </div>
         )}
 
-        {/* Control-flow items */}
-        {tab === 'flow' && (
-          <div className="flex-1 overflow-y-auto px-2 py-2 space-y-1.5">
-            <p className="text-[10px] text-gray-400 px-1 pb-1 uppercase tracking-widest font-semibold">Control Flow</p>
-            {CONTROL_FLOW_ITEMS.map(item => {
-              const Icon = item.icon
-              return (
-                <button
-                  key={item.type}
-                  type="button"
-                  onClick={() => onAddControlNode(item.type)}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg border border-gray-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/60 transition-all text-left active:scale-95"
-                >
-                  <div className={`w-6 h-6 rounded flex-shrink-0 flex items-center justify-center ${item.color}`}>
-                    <Icon className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-gray-700">{item.label}</p>
-                    <p className="text-[10px] text-gray-400">{item.desc}</p>
-                  </div>
-                </button>
-              )
-            })}
-            <div className="pt-2 border-t border-gray-100">
-              <p className="text-[10px] text-gray-400 px-1 pb-1 uppercase tracking-widest font-semibold">Edge Conditions</p>
-              {Object.entries(EDGE_CONDITION_CFG).map(([key, cfg]) => (
-                <div key={key} className="flex items-center gap-2 px-2 py-1">
-                  <span className="w-2 h-2 rounded-full" style={{ background: cfg.color }} />
-                  <span className="text-[10px] text-gray-500"><span className="font-mono">{key}</span> — {cfg.label}</span>
-                </div>
-              ))}
-              <p className="text-[10px] text-gray-400 px-2 pt-1">Click an edge to change its condition.</p>
-            </div>
+        {/* Control-flow groups */}
+        {groups.map(g => ((!q || g.items.length > 0) && (
+          <div key={g.key} className="px-2 py-1">
+            <button onClick={() => toggleGroup(g.key)}
+              className="w-full flex items-center justify-between px-2 py-1 text-[9px] font-bold text-[#9AA8C7] uppercase tracking-widest hover:text-[#47536B] dark:hover:text-[#EAF0FF] transition-colors">
+              <span>{g.label} {g.items.length > 0 && <span className="normal-case font-normal ml-1 text-[#9AA8C7]">({g.items.length})</span>}</span>
+              <ChevronLeft className={`w-3 h-3 transition-transform ${collapsed.has(g.key) ? 'rotate-90' : '-rotate-90'}`} />
+            </button>
+            {!collapsed.has(g.key) && g.items.map(item => <SectionItem key={item.type} item={item} />)}
           </div>
-        )}
+        )))}
+      </div>
 
-        {/* Item list */}
-        {tab !== 'flow' && (
-        <div className="flex-1 overflow-y-auto px-2 pb-3 space-y-1">
-          {items.length === 0 && <p className="text-xs text-gray-400 text-center pt-6">No {tab} found</p>}
-          {items.map(item => {
-            const isSel = selected.has(item.key)
-            const job = tab === 'jobs' ? jobs.find(j => j.id === item.id) : undefined
-            const wf  = tab === 'workflows' ? workflows.find(w => w.id === item.id) : undefined
-            const cfg = job ? (JOB_TYPE_CFG[job.job_type ?? ''] ?? null) : null
-
-            return (
-              <div key={item.key} draggable
-                onClick={e => {
-                  if (e.shiftKey) toggle(item.key)
-                  else { if (job) onAddJob(job); else if (wf) onAddWorkflow(wf) }
-                }}
-                onDragStart={e => {
-                  e.dataTransfer.setData(tab === 'jobs' ? DRAG_JOB : DRAG_WF, String(item.id))
-                  e.dataTransfer.effectAllowed = 'copy'
-                }}
-                title="Click to add · Shift+click to multi-select · Drag to place"
-                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition-all select-none cursor-pointer active:scale-95 ${
-                  isSel
-                    ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm shadow-indigo-200'
-                    : 'bg-white border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/60'
-                }`}>
-                {/* Type icon */}
-                {cfg ? (
-                  <div className={`w-5 h-5 rounded flex-shrink-0 flex items-center justify-center ${isSel ? 'bg-white/20' : cfg.bg}`}>
-                    <cfg.icon className={`w-3 h-3 ${isSel ? 'text-white' : cfg.text}`} />
-                  </div>
-                ) : (
-                  <div className={`w-5 h-5 rounded flex-shrink-0 flex items-center justify-center ${isSel ? 'bg-white/20' : 'bg-indigo-100'}`}>
-                    <GitBranch className={`w-3 h-3 ${isSel ? 'text-white' : 'text-indigo-600'}`} />
-                  </div>
-                )}
-
-                <div className="flex-1 min-w-0">
-                  <p className={`text-xs font-medium truncate ${isSel ? 'text-white' : 'text-gray-700'}`}>{item.name}</p>
-                  {item.sub && <p className={`text-[10px] truncate ${isSel ? 'text-indigo-200' : 'text-gray-400'}`}>{item.sub}</p>}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-
-        )}
-        <div className="px-2 py-1.5 border-t border-gray-200 text-[10px] text-gray-400 text-center leading-tight flex-shrink-0">
-          {tab === 'flow' ? 'Click to add control node' : 'Click = add · Shift+click = select · Drag = place'}
-        </div>
+      <div className="px-3 py-2 border-t border-[#D5DCEA] dark:border-[#25304A] text-[9px] text-[#9AA8C7] text-center flex-shrink-0">
+        Click to add · Drag to place
       </div>
     </div>
   )
@@ -837,16 +827,6 @@ export function WorkflowBuilder({
     }])
   }, [setNodes]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const addMultiple = (selJobs: Job[], selWfs: Workflow[]) => {
-    setNodes(ns => {
-      const adds: Node[] = []
-      let c = ns.length
-      for (const j of selJobs) adds.push({ id: `node-${Date.now()}-${j.id}-${c}`,   type: 'jobNode',      position: nextPos(c++), data: { label: j.name, job_id: j.id, job_type: j.job_type } })
-      for (const w of selWfs)  adds.push({ id: `node-wf-${Date.now()}-${w.id}-${c}`, type: 'workflowNode', position: nextPos(c++), data: { label: w.name, workflow_id: w.id, node_type: 'workflow' } })
-      return [...ns, ...adds]
-    })
-  }
-
   // ---- layout + fit view ----
   const [layoutTick, setLayoutTick] = useState(0)
   const triggerLayout = () => {
@@ -944,64 +924,208 @@ export function WorkflowBuilder({
 
   const canvasHeight = fullScreen ? 'calc(100vh - 120px)' : 500
 
+  const [bottomTab, setBottomTab] = useState<'timeline' | 'problems' | 'logs'>('timeline')
+  const [bottomOpen, setBottomOpen] = useState(false)
+
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full bg-[#F5F7FB] dark:bg-[#070A12]">
       <style>{`
         .react-flow__node:focus { outline: none !important; }
         .react-flow__nodesselection { display: none !important; }
         .node-actions { pointer-events: auto; }
+        .react-flow__controls { border-radius: 12px !important; border: 1px solid #D5DCEA !important; box-shadow: 0 2px 8px rgba(0,0,0,0.06) !important; }
+        .react-flow__controls button { background: white !important; border-bottom-color: #D5DCEA !important; color: #47536B !important; }
+        .react-flow__controls button:hover { background: #EDF1F8 !important; }
+        .dark .react-flow__controls { border-color: #25304A !important; }
+        .dark .react-flow__controls button { background: #0E1422 !important; border-bottom-color: #25304A !important; color: #9AA8C7 !important; }
+        .dark .react-flow__controls button:hover { background: #151D30 !important; }
       `}</style>
 
       {/* Toolbar */}
       {!readOnly && (
-        <div className="flex items-center gap-2 flex-wrap px-3 py-2 bg-white border-b border-gray-100">
+        <div className="flex items-center gap-2 flex-wrap px-3 py-2 bg-white dark:bg-[#0E1422] border-b border-[#D5DCEA] dark:border-[#25304A] flex-shrink-0">
           <div className="flex items-center gap-3 mr-auto">
-            <span className="flex items-center gap-1.5 text-xs text-gray-500">
-              <span className="w-2 h-2 rounded-full bg-indigo-500" />{nodes.length} node{nodes.length !== 1 ? 's' : ''}
+            <span className="flex items-center gap-1.5 text-xs text-[#47536B] dark:text-[#9AA8C7]">
+              <span className="w-2 h-2 rounded-full bg-[#0F6E66] dark:bg-[#5EEAD4]" />{nodes.length} node{nodes.length !== 1 ? 's' : ''}
             </span>
-            <span className="flex items-center gap-1.5 text-xs text-gray-500">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />{edges.length} connection{edges.length !== 1 ? 's' : ''}
+            <span className="flex items-center gap-1.5 text-xs text-[#47536B] dark:text-[#9AA8C7]">
+              <span className="w-2 h-2 rounded-full bg-[#4ADE80]" />{edges.length} edge{edges.length !== 1 ? 's' : ''}
             </span>
           </div>
 
-          <button onClick={triggerLayout} title="Organise nodes then fit view"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors">
-            <LayoutDashboard className="w-3.5 h-3.5" /> Fit &amp; Organise
+          <button onClick={triggerLayout} title="Auto-arrange and fit view"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-[#D5DCEA] dark:border-[#25304A] text-xs text-[#47536B] dark:text-[#9AA8C7] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] transition-colors">
+            <LayoutDashboard className="w-3.5 h-3.5" /> Arrange
           </button>
 
-          <div className="w-px h-5 bg-gray-200" />
+          <div className="w-px h-5 bg-[#D5DCEA] dark:bg-[#25304A]" />
+
+          {lastNodeResults && (
+            <button onClick={() => setShowMonitor(v => !v)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border text-xs font-medium transition-colors
+                ${showMonitor
+                  ? 'bg-[#EDF1F8] dark:bg-[#151D30] border-[#0F6E66] dark:border-[#5EEAD4] text-[#0F6E66] dark:text-[#5EEAD4]'
+                  : 'border-[#D5DCEA] dark:border-[#25304A] text-[#47536B] dark:text-[#9AA8C7] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30]'}`}>
+              Last Run
+            </button>
+          )}
+
+          {onRun && (
+            <button onClick={onRun}
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-[8px] bg-[#0F6E66] dark:bg-[#5EEAD4] text-white dark:text-[#070A12] text-xs font-semibold hover:opacity-90 transition-opacity">
+              ▶ Run
+            </button>
+          )}
 
           {(() => {
             const disabled = saving || nodes.length === 0 || canSave === false
             const title = canSave === false ? 'Enter a workflow name' : nodes.length === 0 ? 'Add at least one node' : undefined
             return (
               <button onClick={handleSave} disabled={disabled} title={title}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-gray-900 text-white text-sm font-medium hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-                {saving && <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-                Save Workflow
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-[8px] bg-[#0F1729] dark:bg-[#EAF0FF] text-white dark:text-[#0F1729] text-xs font-semibold hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity">
+                {saving && <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />}
+                Save
               </button>
             )
           })()}
-
-          {onRun && (
-            <button onClick={onRun} className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition-colors">
-              ▶ Run
-            </button>
-          )}
-
-          {lastNodeResults && (
-            <button onClick={() => setShowMonitor(v => !v)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors
-                ${showMonitor ? 'bg-indigo-50 border-indigo-300 text-indigo-700' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
-              📊 Last Run
-            </button>
-          )}
         </div>
       )}
 
       {/* Body */}
       <div className="flex flex-1 overflow-hidden" style={{ height: canvasHeight }}>
-        {/* Config panel */}
+        {/* Steps panel — LEFT */}
+        {!readOnly && (
+          <StepsPanel
+            jobs={jobs}
+            workflows={workflows}
+            onAddJob={j => addJobNode(j)}
+            onAddWorkflow={w => addWorkflowNode(w)}
+            onAddControlNode={addControlNode}
+          />
+        )}
+
+        {/* Canvas */}
+        <div className="flex flex-col flex-1 overflow-hidden">
+          <div
+            ref={reactFlowWrapper}
+            className="flex-1 relative bg-[#F5F7FB] dark:bg-[#070A12]"
+            onDrop={!readOnly ? onDrop : undefined}
+            onDragOver={!readOnly ? onDragOver : undefined}
+          >
+            <ReactFlow
+              nodes={nodes}
+              edges={edges}
+              onNodesChange={readOnly ? undefined : onNodesChange}
+              onEdgesChange={readOnly ? undefined : onEdgesChange}
+              onConnect={readOnly ? undefined : onConnect}
+              onEdgeClick={readOnly ? undefined : onEdgeClick}
+              isValidConnection={readOnly ? undefined : isValidConnection}
+              nodeTypes={nodeTypes}
+              edgeTypes={edgeTypes}
+              onInit={inst => { rfInstance.current = inst }}
+              fitView
+              fitViewOptions={{ padding: 0.25, maxZoom: 1.2 }}
+              nodesDraggable={!readOnly}
+              nodesConnectable={!readOnly}
+              elementsSelectable={!readOnly}
+              deleteKeyCode={null}
+              selectionOnDrag={false}
+              proOptions={{ hideAttribution: true }}
+            >
+              <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="#D5DCEA" />
+              <Controls showInteractive={!readOnly} onFitView={!readOnly ? triggerLayout : undefined} />
+              <MiniMap
+                maskColor="rgba(245,247,251,0.8)"
+                style={{ borderRadius: 12, border: '1px solid #D5DCEA' }}
+              />
+
+              <FitViewOnLayout layoutTick={layoutTick} />
+
+              {toast && (
+                <Panel position="top-center">
+                  <ValidationToast message={toast.message} type={toast.type} />
+                </Panel>
+              )}
+
+              {nodes.length === 0 && !readOnly && (
+                <Panel position="top-center">
+                  <div className="mt-24 text-center pointer-events-none select-none">
+                    <GitBranch className="w-10 h-10 text-[#D5DCEA] dark:text-[#25304A] mx-auto mb-3" />
+                    <p className="text-sm font-medium text-[#9AA8C7]">Canvas is empty</p>
+                    <p className="text-xs text-[#9AA8C7] mt-1 opacity-70">Click a step in the left panel or drag it here</p>
+                  </div>
+                </Panel>
+              )}
+
+              {!readOnly && nodes.filter(n => n.selected).length >= 2 && (
+                <Panel position="top-right">
+                  <div className="bg-white dark:bg-[#0E1422] border border-[#D5DCEA] dark:border-[#25304A] rounded-[10px] shadow-md p-1.5 flex items-center gap-1 mr-2 mt-2">
+                    <span className="text-[9px] font-bold text-[#9AA8C7] uppercase pr-1">Align</span>
+                    {[
+                      { dir: 'left',   title: 'Align Left',      label: '⇐' },
+                      { dir: 'center', title: 'Align H Center',  label: '↔' },
+                      { dir: 'right',  title: 'Align Right',     label: '⇒' },
+                      { dir: 'top',    title: 'Align Top',       label: '⇑' },
+                      { dir: 'middle', title: 'Align V Middle',  label: '↕' },
+                      { dir: 'bottom', title: 'Align Bottom',    label: '⇓' },
+                    ].map(({ dir, title, label }) => (
+                      <button key={dir} onClick={() => alignNodes(dir)} title={title}
+                        className="w-6 h-6 text-xs rounded hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] hover:text-[#0F6E66] dark:hover:text-[#5EEAD4] text-[#9AA8C7] font-mono transition-colors">
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </Panel>
+              )}
+            </ReactFlow>
+          </div>
+
+          {/* Bottom collapsible panel */}
+          {!readOnly && (
+            <div className={`flex-shrink-0 border-t border-[#D5DCEA] dark:border-[#25304A] bg-white dark:bg-[#0E1422] transition-all duration-200 ${bottomOpen ? 'h-48' : 'h-9'}`}>
+              <div className="flex items-center px-3 h-9 gap-1">
+                {(['timeline', 'problems', 'logs'] as const).map(tab => (
+                  <button key={tab} onClick={() => { setBottomTab(tab); setBottomOpen(true) }}
+                    className={`px-3 py-1 rounded-[6px] text-[11px] font-semibold capitalize transition-colors
+                      ${bottomTab === tab && bottomOpen
+                        ? 'bg-[#EDF1F8] dark:bg-[#151D30] text-[#0F1729] dark:text-[#EAF0FF]'
+                        : 'text-[#9AA8C7] hover:text-[#47536B] dark:hover:text-[#EAF0FF]'}`}>
+                    {tab}
+                  </button>
+                ))}
+                <button onClick={() => setBottomOpen(v => !v)}
+                  className="ml-auto text-[#9AA8C7] hover:text-[#47536B] dark:hover:text-[#EAF0FF] transition-colors">
+                  <ChevronLeft className={`w-4 h-4 transition-transform ${bottomOpen ? '-rotate-90' : 'rotate-90'}`} />
+                </button>
+              </div>
+              {bottomOpen && (
+                <div className="px-3 pb-3 overflow-auto h-[calc(100%-2.25rem)] text-xs text-[#9AA8C7]">
+                  {bottomTab === 'timeline' && (
+                    nodes.length === 0
+                      ? <p className="pt-2">No nodes yet — add steps to see execution order.</p>
+                      : <ol className="space-y-1 pt-1">
+                          {nodes.map((n, i) => (
+                            <li key={n.id} className="flex items-center gap-2">
+                              <span className="w-5 h-5 rounded-full bg-[#EDF1F8] dark:bg-[#151D30] text-[#47536B] dark:text-[#9AA8C7] flex items-center justify-center text-[9px] font-bold flex-shrink-0">{i + 1}</span>
+                              <span className="text-[#0F1729] dark:text-[#EAF0FF] font-medium">{(n.data as WorkflowNodeData | JobNodeData).label || n.id}</span>
+                              <span className="text-[#9AA8C7]">{n.type}</span>
+                            </li>
+                          ))}
+                        </ol>
+                  )}
+                  {bottomTab === 'problems' && (
+                    <p className="pt-2">No problems detected.</p>
+                  )}
+                  {bottomTab === 'logs' && (
+                    <p className="pt-2">Logs will appear here during execution.</p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Config panel — RIGHT (overlay style) */}
         {configPanel && (
           <NodeConfigPanel
             nodeId={configPanel.nodeId}
@@ -1013,93 +1137,12 @@ export function WorkflowBuilder({
           />
         )}
 
-        {/* Execution monitor panel */}
+        {/* Execution monitor panel — RIGHT */}
         {showMonitor && (
           <ExecutionMonitor
             executionId={lastExecutionId}
             nodeResults={lastNodeResults}
             onClose={() => setShowMonitor(false)}
-          />
-        )}
-        <div
-          ref={reactFlowWrapper}
-          className="flex-1 relative bg-gradient-to-br from-slate-50 to-indigo-50/30"
-          onDrop={!readOnly ? onDrop : undefined}
-          onDragOver={!readOnly ? onDragOver : undefined}
-        >
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            onNodesChange={readOnly ? undefined : onNodesChange}
-            onEdgesChange={readOnly ? undefined : onEdgesChange}
-            onConnect={readOnly ? undefined : onConnect}
-            onEdgeClick={readOnly ? undefined : onEdgeClick}
-            isValidConnection={readOnly ? undefined : isValidConnection}
-            nodeTypes={nodeTypes}
-            edgeTypes={edgeTypes}
-            onInit={inst => { rfInstance.current = inst }}
-            fitView
-            fitViewOptions={{ padding: 0.25, maxZoom: 1.2 }}
-            nodesDraggable={!readOnly}
-            nodesConnectable={!readOnly}
-            elementsSelectable={!readOnly}
-            deleteKeyCode={null}
-            selectionOnDrag={false}
-            proOptions={{ hideAttribution: true }}
-          >
-            <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#cbd5e1" />
-            <Controls
-              showInteractive={!readOnly}
-              onFitView={!readOnly ? triggerLayout : undefined}
-              style={{ borderRadius: 12, border: '1px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
-            />
-            <MiniMap maskColor="rgba(241,245,249,0.7)" style={{ borderRadius: 12, border: '1px solid #e2e8f0' }} />
-
-            <FitViewOnLayout layoutTick={layoutTick} />
-
-            {toast && (
-              <Panel position="top-center">
-                <ValidationToast message={toast.message} type={toast.type} />
-              </Panel>
-            )}
-
-            {nodes.length === 0 && !readOnly && (
-              <Panel position="top-center">
-                <div className="mt-20 text-center pointer-events-none select-none">
-                  <GitBranch className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-                  <p className="text-sm font-medium text-gray-400">No nodes yet</p>
-                  <p className="text-xs text-gray-300 mt-1">Drag from the right panel or click to add</p>
-                </div>
-              </Panel>
-            )}
-
-            {!readOnly && nodes.filter(n => n.selected).length >= 2 && (
-              <Panel position="top-right">
-                <div className="bg-white border border-gray-200 rounded-lg shadow-md p-1.5 flex items-center gap-1 mr-2 mt-2">
-                  <span className="text-[9px] font-bold text-gray-400 uppercase pr-1">Align</span>
-                  {[
-                    { dir: 'left',   title: 'Align Left',   label: '⇐' },
-                    { dir: 'center', title: 'Align H Center', label: '↔' },
-                    { dir: 'right',  title: 'Align Right',  label: '⇒' },
-                    { dir: 'top',    title: 'Align Top',    label: '⇑' },
-                    { dir: 'middle', title: 'Align V Middle', label: '↕' },
-                    { dir: 'bottom', title: 'Align Bottom', label: '⇓' },
-                  ].map(({ dir, title, label }) => (
-                    <button key={dir} onClick={() => alignNodes(dir)} title={title}
-                      className="w-6 h-6 text-xs rounded hover:bg-indigo-50 hover:text-indigo-600 text-gray-500 font-mono transition-colors">
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </Panel>
-            )}
-          </ReactFlow>
-        </div>
-
-        {!readOnly && (
-          <Palette jobs={jobs} workflows={workflows}
-            onAddJob={j => addJobNode(j)} onAddWorkflow={w => addWorkflowNode(w)} onAddMultiple={addMultiple}
-            onAddControlNode={addControlNode}
           />
         )}
       </div>
