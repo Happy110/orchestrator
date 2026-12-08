@@ -87,9 +87,6 @@ function ConditionalEdge({
   const [edgePath, labelX, labelY] = getSmoothStepPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition })
   const condition: EdgeCondition = data?.condition ?? 'on_success'
   const cfg = EDGE_CONDITION_CFG[condition]
-  if (condition === 'on_success') {
-    return <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={style} />
-  }
   return (
     <>
       <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={style} />
@@ -99,7 +96,8 @@ function ConditionalEdge({
           className="nodrag nopan"
         >
           <span
-            className="text-[9px] font-bold px-1.5 py-0.5 rounded-full border"
+            title="Click edge to change condition"
+            className="text-[9px] font-bold px-1.5 py-0.5 rounded-full border cursor-pointer select-none hover:opacity-80 transition-opacity"
             style={{ background: 'white', color: cfg.color, borderColor: cfg.color }}
           >
             {cfg.label}
@@ -183,37 +181,33 @@ const JOB_TYPE_CFG: Record<string, { label: string; icon: React.ElementType; str
   batch:      { label: 'Batch',  icon: Zap,       strip: 'bg-orange-500', badge: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300' },
 }
 
-const HANDLE_T = { background: '#6B7280', width: 10, height: 10, border: '2px solid white', left: -5, boxShadow: '0 0 0 2px #6B7280', cursor: 'crosshair' as const }
-const HANDLE_S = { background: '#4F46E5', width: 10, height: 10, border: '2px solid white', right: -5, boxShadow: '0 0 0 2px #4F46E5', cursor: 'crosshair' as const }
+const HANDLE_T   = { background: '#9CA3AF', width: 12, height: 12, border: '2px solid white', left: -6,  boxShadow: '0 0 0 2px #9CA3AF' }
+const HANDLE_S   = { background: '#4F46E5', width: 12, height: 12, border: '2px solid white', right: -6, boxShadow: '0 0 0 2px #4F46E5' }
+const HANDLE_S_OK  = { ...HANDLE_S, background: '#22c55e', boxShadow: '0 0 0 2px #22c55e' }
+const HANDLE_S_ERR = { ...HANDLE_S, background: '#ef4444', boxShadow: '0 0 0 2px #ef4444' }
 
 // ---------------------------------------------------------------------------
-// Shared node action bar
+// Shared dual-output handles (success + failure)
 // ---------------------------------------------------------------------------
-function NodeActions({ onEdit, onRemove }: { onEdit?: () => void; onRemove: () => void }) {
+function DualHandles() {
   return (
-    <div className="node-actions absolute bottom-0 left-0 right-0 flex border-t border-gray-200 dark:border-gray-700 rounded-b-[14px] overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-      {onEdit && (
-        <button
-          onMouseDown={e => e.stopPropagation()}
-          onClick={e => { e.stopPropagation(); onEdit() }}
-          className="flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] text-gray-500 hover:bg-gray-50 hover:text-indigo-600 dark:hover:bg-gray-800 dark:hover:text-indigo-400 transition-colors bg-white dark:bg-gray-900"
-        >
-          <ExternalLink className="w-2.5 h-2.5" /> Edit
-        </button>
-      )}
-      <button
-        onMouseDown={e => e.stopPropagation()}
-        onClick={e => { e.stopPropagation(); onRemove() }}
-        className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] text-gray-500 hover:bg-red-50 hover:text-red-700 dark:hover:text-red-400 transition-colors bg-white dark:bg-gray-900 ${onEdit ? 'border-l border-gray-200 dark:border-gray-700' : ''}`}
-      >
-        <Trash2 className="w-2.5 h-2.5" /> Remove
-      </button>
-    </div>
+    <>
+      <Handle id="success" type="source" position={Position.Right}
+        style={{ ...HANDLE_S_OK, top: '35%', transition: 'transform 0.15s, box-shadow 0.15s' }}
+        className="hover:scale-150 hover:shadow-[0_0_0_4px_rgba(34,197,94,0.3)]"
+        title="Drag to connect — Success path"
+      />
+      <Handle id="failure" type="source" position={Position.Right}
+        style={{ ...HANDLE_S_ERR, top: '65%', transition: 'transform 0.15s, box-shadow 0.15s' }}
+        className="hover:scale-150 hover:shadow-[0_0_0_4px_rgba(239,68,68,0.3)]"
+        title="Drag to connect — Failure path"
+      />
+    </>
   )
 }
 
 // ---------------------------------------------------------------------------
-// Custom node — Job  (220×88, left color strip)
+// Custom node — Job
 // ---------------------------------------------------------------------------
 interface JobNodeData {
   label: string
@@ -223,33 +217,66 @@ interface JobNodeData {
   onRemove?: (id: string) => void
   onEditJob?: (jobId: number) => void
 }
+
+const JOB_ICON_BG: Record<string, string> = {
+  command:    'bg-indigo-600',
+  shell:      'bg-purple-500',
+  python:     'bg-blue-500',
+  powershell: 'bg-green-600',
+  batch:      'bg-orange-500',
+}
+
 function JobNode({ data, selected }: NodeProps<JobNodeData>) {
   const nodeId = useNodeId()
   const cfg = JOB_TYPE_CFG[data.job_type ?? ''] ?? { label: 'Job', icon: Zap, strip: 'bg-gray-400', badge: 'bg-gray-100 text-gray-600' }
   const Icon = cfg.icon
+  const iconBg = JOB_ICON_BG[data.job_type ?? ''] ?? 'bg-gray-400'
+
   return (
-    <div className={`group relative flex overflow-hidden rounded-[14px] border transition-all duration-150 w-[220px] min-h-[72px] pb-6
-      bg-white dark:bg-gray-900
+    <div className={`group relative rounded-2xl border transition-all duration-150 w-[240px] bg-white dark:bg-gray-900 shadow-sm
       ${selected
-        ? 'border-indigo-500 ring-2 ring-indigo-500/20 shadow-lg'
-        : 'border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-indigo-400/50 dark:hover:border-indigo-500/40'
-      }`}>
-      <div className={`w-1 flex-shrink-0 ${cfg.strip}`} />
-      <Handle type="target" position={Position.Left} style={{ ...HANDLE_T, left: -5 }} />
-      <div className="flex-1 px-3 pt-2.5 pb-1 min-w-0">
-        <div className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold mb-1.5 ${cfg.badge}`}>
-          <Icon className="w-2.5 h-2.5" />{cfg.label}
+        ? 'border-indigo-500 ring-2 ring-indigo-500/20 shadow-md'
+        : 'border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-600'
+      }`}
+      style={{ minHeight: 90 }}>
+      {/* Top accent bar */}
+      <div className={`h-1 rounded-t-2xl ${iconBg}`} />
+
+      <Handle type="target" position={Position.Left} style={{ ...HANDLE_T, top: '50%' }} />
+
+      <div className="px-4 py-3 pr-12">
+        {/* Icon + type badge row */}
+        <div className="flex items-center gap-2 mb-2">
+          <div className={`w-7 h-7 rounded-lg ${iconBg} flex items-center justify-center flex-shrink-0 shadow-sm`}>
+            <Icon className="w-3.5 h-3.5 text-white" />
+          </div>
+          <span className={`text-[10px] font-semibold uppercase tracking-wide ${cfg.badge.includes('indigo') ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-500 dark:text-gray-400'}`}>
+            {cfg.label}
+          </span>
         </div>
-        <p className="text-[13px] font-semibold leading-tight truncate text-gray-900 dark:text-gray-100">{data.label}</p>
+        {/* Name */}
+        <p className="text-[13px] font-semibold text-gray-900 dark:text-gray-100 leading-snug truncate">{data.label}</p>
+        {/* Command preview */}
         {data.command && (
-          <p className="text-[10px] text-gray-400 truncate mt-0.5 font-mono">{data.command}</p>
+          <p className="text-[10px] text-gray-400 dark:text-gray-500 truncate mt-1 font-mono bg-gray-50 dark:bg-gray-800 rounded px-1.5 py-0.5">{data.command}</p>
         )}
       </div>
-      <Handle type="source" position={Position.Right} style={HANDLE_S} />
-      <NodeActions
-        onEdit={data.job_id ? () => data.onEditJob?.(data.job_id!) : undefined}
-        onRemove={() => nodeId && data.onRemove?.(nodeId)}
-      />
+
+      {/* Hover action bar */}
+      <div className="node-actions absolute bottom-0 left-0 right-0 flex rounded-b-2xl border-t border-gray-100 dark:border-gray-700 overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity">
+        {data.job_id && (
+          <button onMouseDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); data.onEditJob?.(data.job_id!) }}
+            className="flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] font-medium text-gray-500 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950 dark:hover:text-indigo-400 bg-white dark:bg-gray-900 transition-colors">
+            <ExternalLink className="w-3 h-3" /> Edit
+          </button>
+        )}
+        <button onMouseDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); nodeId && data.onRemove?.(nodeId) }}
+          className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] font-medium text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400 bg-white dark:bg-gray-900 transition-colors ${data.job_id ? 'border-l border-gray-100 dark:border-gray-700' : ''}`}>
+          <Trash2 className="w-3 h-3" /> Remove
+        </button>
+      </div>
+
+      <DualHandles />
     </div>
   )
 }
@@ -267,25 +294,44 @@ interface WorkflowNodeData {
 function WorkflowNodeCard({ data, selected }: NodeProps<WorkflowNodeData>) {
   const nodeId = useNodeId()
   return (
-    <div className={`group relative flex overflow-hidden rounded-[14px] border transition-all duration-150 w-[220px] min-h-[72px] pb-6
-      bg-white dark:bg-gray-900
+    <div className={`group relative rounded-2xl border transition-all duration-150 w-[240px] bg-white dark:bg-gray-900 shadow-sm
       ${selected
-        ? 'border-purple-500 ring-2 ring-purple-500/20 shadow-lg'
-        : 'border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-purple-400/50'
-      }`}>
-      <div className="w-1 flex-shrink-0 bg-purple-500" />
-      <Handle type="target" position={Position.Left} style={{ ...HANDLE_T, left: -5 }} />
-      <div className="flex-1 px-3 pt-2.5 pb-1 min-w-0">
-        <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold mb-1.5 bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
-          <GitBranch className="w-2.5 h-2.5" /> Workflow
+        ? 'border-purple-500 ring-2 ring-purple-500/20 shadow-md'
+        : 'border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-purple-300 dark:hover:border-purple-600'
+      }`}
+      style={{ minHeight: 90 }}>
+      {/* Top accent bar */}
+      <div className="h-1 rounded-t-2xl bg-purple-500" />
+
+      <Handle type="target" position={Position.Left} style={{ ...HANDLE_T, top: '50%' }} />
+
+      <div className="px-4 py-3 pr-12">
+        {/* Icon + type badge row */}
+        <div className="flex items-center gap-2 mb-2">
+          <div className="w-7 h-7 rounded-lg bg-purple-500 flex items-center justify-center flex-shrink-0 shadow-sm">
+            <GitBranch className="w-3.5 h-3.5 text-white" />
+          </div>
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-purple-600 dark:text-purple-400">Workflow</span>
         </div>
-        <p className="text-[13px] font-semibold leading-tight truncate text-gray-900 dark:text-gray-100">{data.label}</p>
+        {/* Name */}
+        <p className="text-[13px] font-semibold text-gray-900 dark:text-gray-100 leading-snug truncate">{data.label}</p>
       </div>
-      <Handle type="source" position={Position.Right} style={HANDLE_S} />
-      <NodeActions
-        onEdit={data.workflow_id ? () => data.onEditWorkflow?.(data.workflow_id!) : undefined}
-        onRemove={() => nodeId && data.onRemove?.(nodeId)}
-      />
+
+      {/* Hover action bar */}
+      <div className="node-actions absolute bottom-0 left-0 right-0 flex rounded-b-2xl border-t border-gray-100 dark:border-gray-700 overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity">
+        {data.workflow_id && (
+          <button onMouseDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); data.onEditWorkflow?.(data.workflow_id!) }}
+            className="flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] font-medium text-gray-500 hover:bg-purple-50 hover:text-purple-600 dark:hover:bg-purple-950 dark:hover:text-purple-400 bg-white dark:bg-gray-900 transition-colors">
+            <ExternalLink className="w-3 h-3" /> Edit
+          </button>
+        )}
+        <button onMouseDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); nodeId && data.onRemove?.(nodeId) }}
+          className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] font-medium text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400 bg-white dark:bg-gray-900 transition-colors ${data.workflow_id ? 'border-l border-gray-100 dark:border-gray-700' : ''}`}>
+          <Trash2 className="w-3 h-3" /> Remove
+        </button>
+      </div>
+
+      <DualHandles />
     </div>
   )
 }
@@ -326,6 +372,7 @@ export interface WorkflowBuilderProps {
 
 const DRAG_JOB = 'application/reactflow-job'
 const DRAG_WF  = 'application/reactflow-workflow'
+const DRAG_CF  = 'application/reactflow-cf'
 
 type StepsGroup = 'Logic' | 'Data' | 'Variables' | 'AI' | 'Canvas'
 
@@ -415,6 +462,8 @@ function StepsPanel({ jobs, workflows, onAddJob, onAddWorkflow, onAddControlNode
     const Icon = item.icon
     return (
       <button type="button" onClick={() => addCfNode(item.type)}
+        draggable
+        onDragStart={e => { e.dataTransfer.setData(DRAG_CF, item.type); e.dataTransfer.effectAllowed = 'copy' }}
         className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-left group/item">
         <div className={`w-6 h-6 rounded-md flex-shrink-0 flex items-center justify-center ${item.color}`}>
           <Icon className="w-3.5 h-3.5" />
@@ -762,15 +811,17 @@ export function WorkflowBuilder({
   }, [])
 
   const onConnect = useCallback((connection: Connection) => {
+    const condition: EdgeCondition = connection.sourceHandle === 'failure' ? 'on_failure' : 'on_success'
+    const cfg = EDGE_CONDITION_CFG[condition]
     setEdges(eds => addEdge({
       ...connection,
-      animated: true,
+      animated: condition === 'on_success',
       type: 'conditional',
-      style: getEdgeStyle('on_success'),
-      markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_CONDITION_CFG.on_success.color },
-      data: { condition: 'on_success' },
+      style: getEdgeStyle(condition),
+      markerEnd: { type: MarkerType.ArrowClosed, color: cfg.color },
+      data: { condition },
     }, eds))
-    showToast('Dependency added.', 'success')
+    showToast(`Connection set to: ${cfg.label}.`, 'success')
   }, [setEdges])
 
   const CONDITIONS: EdgeCondition[] = ['on_success', 'on_failure', 'on_completion', 'on_skipped']
@@ -782,7 +833,7 @@ export function WorkflowBuilder({
       const cfg = EDGE_CONDITION_CFG[next]
       return { ...e, data: { condition: next }, style: getEdgeStyle(next), animated: next === 'on_success', markerEnd: { type: MarkerType.ArrowClosed, color: cfg.color } }
     }))
-    showToast(`Edge condition changed. Click edge to cycle.`, 'success')
+    showToast(`Connection set to: ${EDGE_CONDITION_CFG[next].label}. Click again to cycle.`, 'success')
   }, [setEdges])
 
   const nextPos = (count: number) => ({ x: 60 + (count % 4) * 220, y: 60 + Math.floor(count / 4) * 130 })
@@ -803,11 +854,11 @@ export function WorkflowBuilder({
     }])
   }, [setNodes])
 
-  const addControlNode = useCallback((type: string) => {
+  const addControlNode = useCallback((type: string, position?: { x: number; y: number }) => {
     setNodes(ns => [...ns, {
       id: `cf-${type}-${Date.now()}`,
       type: CF_NODE_TYPE_MAP[type] ?? 'ifNode',
-      position: nextPos(ns.length),
+      position: position ?? nextPos(ns.length),
       data: { label: CF_NODE_DEFAULT_LABEL[type] ?? type, node_type: type, config: {} },
     }])
   }, [setNodes]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -895,7 +946,9 @@ export function WorkflowBuilder({
     const jobId = Number(e.dataTransfer.getData(DRAG_JOB))
     if (jobId) { const job = jobs.find(j => j.id === jobId); if (job) addJobNode(job, pos); return }
     const wfId = Number(e.dataTransfer.getData(DRAG_WF))
-    if (wfId) { const wf = workflows.find(w => w.id === wfId); if (wf) addWorkflowNode(wf, pos) }
+    if (wfId) { const wf = workflows.find(w => w.id === wfId); if (wf) addWorkflowNode(wf, pos); return }
+    const cfType = e.dataTransfer.getData(DRAG_CF)
+    if (cfType) { addControlNode(cfType, pos) }
   }, [jobs, workflows, addJobNode, addWorkflowNode])
 
   const onDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
@@ -919,6 +972,11 @@ export function WorkflowBuilder({
         .dark .react-flow__controls { border-color: #374151 !important; }
         .dark .react-flow__controls button { background: #111827 !important; border-bottom-color: #374151 !important; color: #9CA3AF !important; }
         .dark .react-flow__controls button:hover { background: #1F2937 !important; }
+        .react-flow__handle { cursor: grab !important; }
+        .react-flow__handle:hover { transform: scale(1.5) !important; cursor: grab !important; }
+        .react-flow__handle:active { cursor: grabbing !important; }
+        .react-flow__handle-source { cursor: grab !important; }
+        .react-flow__handle-target { cursor: grab !important; }
       `}</style>
 
       {/* Toolbar */}
