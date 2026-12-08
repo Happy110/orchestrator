@@ -232,7 +232,7 @@ function TaskDrawer({
                   </p>
                   <p className="text-xs flex items-center justify-between">
                     <span className={`font-semibold ${C.muted}`}>Last run</span>
-                    <span className={C.text}>{job.last_run_at ? relTime(job.last_run_at) : 'Never'}</span>
+                    <span className={C.text}>{job.last_execution?.started_at ? relTime(job.last_execution.started_at) : 'Never'}</span>
                   </p>
                 </div>
               )}

@@ -20,23 +20,23 @@ function ConfirmModal({ icon, iconBg, iconColor, title, body, confirmLabel, conf
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0" onClick={onCancel} />
-      <div className="relative bg-white rounded-xl shadow-xl border border-[#d1d9e0] w-full max-w-sm mx-4 p-5">
+      <div className="absolute inset-0 bg-black/20 dark:bg-black/40" onClick={onCancel} />
+      <div className="relative bg-white dark:bg-gray-900 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 w-full max-w-sm mx-4 p-5">
         <div className="flex items-start gap-3 mb-4">
           <div className={`w-9 h-9 rounded-lg ${iconBg} flex items-center justify-center shrink-0`}>
             <span className={iconColor}>{icon}</span>
           </div>
           <div>
-            <p className="text-sm font-semibold text-[#1f2328]">{title}</p>
-            <div className="text-xs text-[#57606a] mt-0.5">{body}</div>
+            <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</p>
+            <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{body}</div>
           </div>
         </div>
         <div className="flex gap-2 justify-end">
           <button onClick={onCancel}
-            className="px-3 py-1.5 text-sm font-medium text-[#24292f] bg-white border border-[#d1d9e0] rounded-md hover:bg-[#f6f8fa] transition-colors">
+            className="px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
             Cancel
           </button>
-          <button onClick={onConfirm} className={`px-3 py-1.5 text-sm font-medium text-white rounded-md transition-colors ${confirmCls}`}>
+          <button onClick={onConfirm} className={`px-3 py-1.5 text-sm font-medium text-white rounded-lg transition-colors ${confirmCls}`}>
             {confirmLabel}
           </button>
         </div>
@@ -62,10 +62,10 @@ function rowLevel(p: Perm): 'full' | 'edit' | 'read' | 'none' {
 }
 
 const LEVEL_BADGE: Record<string, string> = {
-  full: 'bg-[#dafbe1] text-[#1a7f37]',
-  edit: 'bg-[#ddf4ff] text-[#0969da]',
-  read: 'bg-[#f6f8fa] text-[#57606a] border border-[#d1d9e0]',
-  none: 'bg-[#f6f8fa] text-[#b0b8c1] border border-[#eaeef2]',
+  full: 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400',
+  edit: 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400',
+  read: 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700',
+  none: 'bg-gray-50 dark:bg-gray-800/50 text-gray-400 dark:text-gray-500 border border-gray-100 dark:border-gray-700/50',
 }
 
 // ─── Toggle switch ────────────────────────────────────────────────────────────
@@ -75,8 +75,8 @@ function Toggle({ on, onChange }: { on: boolean; onChange: () => void }) {
     <button
       type="button"
       onClick={onChange}
-      className={`relative w-9 h-5 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da]/30 ${
-        on ? 'bg-[#0969da]' : 'bg-[#d1d9e0] hover:bg-[#c0c8d0]'
+      className={`relative w-9 h-5 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${
+        on ? 'bg-indigo-600 dark:bg-indigo-500' : 'bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600'
       }`}
     >
       <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-transform duration-150 ${
@@ -94,13 +94,13 @@ function ColBox({ state, onChange }: { state: 'all' | 'some' | 'none'; onChange:
       type="button"
       onClick={onChange}
       className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors focus:outline-none ${
-        state === 'all'  ? 'bg-[#0969da] border-[#0969da]'
-        : state === 'some' ? 'bg-[#ddf4ff] border-[#0969da]'
-        : 'bg-white border-[#d1d9e0] hover:border-[#0969da]'
+        state === 'all'  ? 'bg-indigo-600 border-indigo-600 dark:bg-indigo-500 dark:border-indigo-500'
+        : state === 'some' ? 'bg-indigo-50 dark:bg-indigo-900/30 border-indigo-500'
+        : 'bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600 hover:border-indigo-500'
       }`}
     >
       {state === 'all'  && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
-      {state === 'some' && <Minus className="w-3 h-3 text-[#0969da]" strokeWidth={3} />}
+      {state === 'some' && <Minus className="w-3 h-3 text-indigo-600 dark:text-indigo-400" strokeWidth={3} />}
     </button>
   )
 }
@@ -235,17 +235,17 @@ export function RoleForm() {
     return (
       <div className="max-w-4xl animate-pulse">
         <div className="flex items-center gap-2 mb-7">
-          <div className="w-6 h-6 rounded-lg bg-[#eaeef2]" />
-          <div className="h-3.5 w-12 bg-[#eaeef2] rounded" />
-          <div className="h-3.5 w-3 bg-[#eaeef2] rounded" />
-          <div className="h-3.5 w-20 bg-[#eaeef2] rounded" />
+          <div className="w-6 h-6 rounded-lg bg-gray-100 dark:bg-gray-800" />
+          <div className="h-3.5 w-12 bg-gray-100 dark:bg-gray-800 rounded" />
+          <div className="h-3.5 w-3 bg-gray-100 dark:bg-gray-800 rounded" />
+          <div className="h-3.5 w-20 bg-gray-100 dark:bg-gray-800 rounded" />
         </div>
         <div className="flex gap-6 items-start">
           <div className="w-60 shrink-0 space-y-3">
-            <div className="h-52 bg-[#eaeef2] rounded-xl" />
-            <div className="h-32 bg-[#eaeef2] rounded-xl" />
+            <div className="h-52 bg-gray-100 dark:bg-gray-800 rounded-xl" />
+            <div className="h-32 bg-gray-100 dark:bg-gray-800 rounded-xl" />
           </div>
-          <div className="flex-1 h-[420px] bg-[#eaeef2] rounded-xl" />
+          <div className="flex-1 h-[420px] bg-gray-100 dark:bg-gray-800 rounded-xl" />
         </div>
       </div>
     )
@@ -260,11 +260,11 @@ export function RoleForm() {
       {showSaveConfirm && (
         <ConfirmModal
           icon={<Save className="w-4 h-4" />}
-          iconBg="bg-[#ddf4ff]" iconColor="text-[#0969da]"
+          iconBg="bg-indigo-50 dark:bg-indigo-900/30" iconColor="text-indigo-600 dark:text-indigo-400"
           title="Save changes?"
-          body={<>Update <span className="font-medium text-[#1f2328]">"{name}"</span> with the new permissions?</>}
+          body={<>Update <span className="font-medium text-gray-900 dark:text-gray-100">"{name}"</span> with the new permissions?</>}
           confirmLabel="Save changes"
-          confirmCls="bg-[#0969da] hover:bg-[#0550ae]"
+          confirmCls="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600"
           onConfirm={doSave}
           onCancel={() => setShowSaveConfirm(false)}
         />
@@ -274,11 +274,11 @@ export function RoleForm() {
       {showDeleteConfirm && (
         <ConfirmModal
           icon={<AlertTriangle className="w-4 h-4" />}
-          iconBg="bg-[#ffebe9]" iconColor="text-[#cf222e]"
+          iconBg="bg-red-50 dark:bg-red-900/20" iconColor="text-red-600 dark:text-red-400"
           title="Delete role?"
-          body={<><span className="font-medium text-[#1f2328]">"{name}"</span> will be permanently removed. Users assigned this role will lose its permissions.</>}
+          body={<><span className="font-medium text-gray-900 dark:text-gray-100">"{name}"</span> will be permanently removed. Users assigned this role will lose its permissions.</>}
           confirmLabel="Delete role"
-          confirmCls="bg-[#cf222e] hover:bg-[#a40e26]"
+          confirmCls="bg-red-600 hover:bg-red-700"
           onConfirm={doDelete}
           onCancel={() => setShowDeleteConfirm(false)}
         />
@@ -287,15 +287,15 @@ export function RoleForm() {
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 mb-7">
         <button type="button" onClick={() => navigate('/roles')}
-          className="p-1 rounded-md hover:bg-[#f0f3f6] text-[#8c959f] hover:text-[#1f2328] transition-colors">
+          className="p-1 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
           <ArrowLeft className="w-4 h-4" />
         </button>
         <button type="button" onClick={() => navigate('/roles')}
-          className="text-sm text-[#57606a] hover:text-[#0969da] transition-colors">
+          className="text-sm text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
           Roles
         </button>
-        <span className="text-[#d1d9e0]">/</span>
-        <span className="text-sm font-semibold text-[#1f2328]">
+        <span className="text-gray-300 dark:text-gray-600">/</span>
+        <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">
           {isEdit ? (name || 'Edit Role') : 'New Role'}
         </span>
       </div>
@@ -307,57 +307,63 @@ export function RoleForm() {
           <div className="w-60 shrink-0 space-y-4">
 
             {/* Details */}
-            <div className="bg-white border border-[#d1d9e0] rounded-xl overflow-hidden">
-              <div className="px-4 py-2.5 bg-[#f6f8fa] border-b border-[#eaeef2]">
-                <span className="text-[10px] font-bold text-[#8c959f] uppercase tracking-widest">Details</span>
+            <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+              <div className="px-4 py-2.5 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700">
+                <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">Details</span>
               </div>
               <div className="p-4 space-y-3.5">
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#1f2328] mb-1.5">
-                    Name <span className="text-[#cf222e]">*</span>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
+                    Name <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text" value={name} onChange={e => setName(e.target.value)}
                     required autoFocus={!isEdit} placeholder="e.g. Developer"
-                    className="w-full px-3 py-2 text-sm border border-[#d1d9e0] rounded-lg placeholder:text-[#c0c8d0]
-                      focus:outline-none focus:border-[#0969da] focus:ring-2 focus:ring-[#0969da]/15 transition-colors"
+                    className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500
+                      focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-colors"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#1f2328] mb-1.5">Description</label>
+                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Description</label>
                   <textarea
                     value={desc} onChange={e => setDesc(e.target.value)}
                     rows={3} placeholder="What can this role do?"
-                    className="w-full px-3 py-2 text-sm border border-[#d1d9e0] rounded-lg placeholder:text-[#c0c8d0] resize-none
-                      focus:outline-none focus:border-[#0969da] focus:ring-2 focus:ring-[#0969da]/15 transition-colors"
+                    className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 resize-none
+                      focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-colors"
                   />
                 </div>
 
                 {canManageSystemRoles && (
                   <div className="flex items-center justify-between pt-0.5">
                     <div>
-                      <p className="text-xs font-semibold text-[#1f2328]">System role</p>
-                      <p className="text-[10px] text-[#8c959f] leading-snug mt-0.5">Cannot be deleted once set</p>
+                      <p className="text-xs font-semibold text-gray-700 dark:text-gray-300">System role</p>
+                      <p className="text-[10px] text-gray-500 dark:text-gray-400 leading-snug mt-0.5">Cannot be deleted once set</p>
                     </div>
-                    <Toggle on={isSystem} onChange={() => setIsSystem(v => !v)} />
+                    <button
+                      type="button"
+                      onClick={() => setIsSystem(v => !v)}
+                      className={`relative w-9 h-5 rounded-full transition-colors focus:outline-none ${isSystem ? 'bg-indigo-600 dark:bg-indigo-500' : 'bg-gray-200 dark:bg-gray-700'}`}
+                    >
+                      <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-transform duration-150 ${isSystem ? 'translate-x-4' : 'translate-x-0'}`} />
+                    </button>
                   </div>
                 )}
               </div>
             </div>
 
             {/* Apply to all */}
-            <div className="bg-white border border-[#d1d9e0] rounded-xl overflow-hidden">
-              <div className="px-4 py-2.5 bg-[#f6f8fa] border-b border-[#eaeef2]">
-                <span className="text-[10px] font-bold text-[#8c959f] uppercase tracking-widest">Apply to all</span>
+            <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+              <div className="px-4 py-2.5 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700">
+                <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">Apply to all</span>
               </div>
               <div className="p-3 space-y-1.5">
                 {([
-                  { label: 'Full access', preset: 'full' as const, cls: 'bg-[#dafbe1] text-[#1a7f37] hover:bg-[#c3f0d0] border border-[#2da44e]/20' },
-                  { label: 'Edit only',   preset: 'edit' as const, cls: 'bg-[#ddf4ff] text-[#0969da] hover:bg-[#c5e8ff] border border-[#0969da]/20' },
-                  { label: 'Read only',   preset: 'read' as const, cls: 'bg-[#f6f8fa] text-[#57606a] hover:bg-[#eaeef2] border border-[#d1d9e0]' },
-                  { label: 'No access',   preset: 'none' as const, cls: 'bg-[#fff4f4] text-[#cf222e] hover:bg-[#ffd7d5] border border-[#cf222e]/20' },
+                  { label: 'Full access', preset: 'full' as const, cls: 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/30 border border-green-200 dark:border-green-800' },
+                  { label: 'Edit only',   preset: 'edit' as const, cls: 'bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/30 border border-indigo-200 dark:border-indigo-800' },
+                  { label: 'Read only',   preset: 'read' as const, cls: 'bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700' },
+                  { label: 'No access',   preset: 'none' as const, cls: 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 border border-red-200 dark:border-red-800' },
                 ]).map(item => (
                   <button key={item.preset} type="button" onClick={() => setAll(item.preset)}
                     className={`w-full text-left px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${item.cls}`}>
@@ -371,29 +377,29 @@ export function RoleForm() {
 
           {/* ── Right: Permissions table ─────────────────────────────── */}
           <div className="flex-1 min-w-0">
-            <div className="bg-white border border-[#d1d9e0] rounded-xl overflow-hidden">
+            <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
 
               {/* Column headers */}
-              <div className="grid grid-cols-[1fr_80px_80px_80px_72px] items-center px-5 py-3 bg-[#f6f8fa] border-b border-[#eaeef2]">
-                <span className="text-[10px] font-bold text-[#8c959f] uppercase tracking-widest">Resource</span>
+              <div className="grid grid-cols-[1fr_80px_80px_80px_72px] items-center px-5 py-3 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700">
+                <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">Resource</span>
                 {ACTIONS.map(a => (
                   <div key={a} className="flex flex-col items-center gap-1.5">
-                    <span className="text-[10px] font-bold text-[#8c959f] uppercase tracking-widest capitalize">{a}</span>
+                    <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest capitalize">{a}</span>
                     <ColBox state={colState(a)} onChange={() => toggleCol(a)} />
                   </div>
                 ))}
-                <span className="text-[10px] font-bold text-[#8c959f] uppercase tracking-widest text-center">Level</span>
+                <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest text-center">Level</span>
               </div>
 
               {/* Rows */}
-              <div className="divide-y divide-[#f6f8fa]">
+              <div className="divide-y divide-gray-100 dark:divide-gray-800">
                 {RESOURCES.map(res => {
                   const p  = matrix[res.key]
                   const lv = rowLevel(p)
                   return (
                     <div key={res.key}
-                      className="grid grid-cols-[1fr_80px_80px_80px_72px] items-center px-5 py-3.5 hover:bg-[#fafbfd] transition-colors">
-                      <span className="text-sm font-medium text-[#1f2328]">{res.label}</span>
+                      className="grid grid-cols-[1fr_80px_80px_80px_72px] items-center px-5 py-3.5 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                      <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{res.label}</span>
                       {ACTIONS.map(a => (
                         <div key={a} className="flex justify-center">
                           <Toggle on={!!p?.[a]} onChange={() => toggle(res.key, a)} />
@@ -410,9 +416,9 @@ export function RoleForm() {
               </div>
 
               {/* Footer */}
-              <div className="px-5 py-2.5 bg-[#f6f8fa] border-t border-[#eaeef2]">
-                <p className="text-[10px] text-[#b0b8c1]">
-                  Enabling <strong className="text-[#57606a]">Edit</strong> or <strong className="text-[#57606a]">Delete</strong> automatically enables Read.
+              <div className="px-5 py-2.5 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-200 dark:border-gray-700">
+                <p className="text-[10px] text-gray-400 dark:text-gray-500">
+                  Enabling <strong className="text-gray-600 dark:text-gray-300">Edit</strong> or <strong className="text-gray-600 dark:text-gray-300">Delete</strong> automatically enables Read.
                   Column headers bulk-toggle all rows.
                 </p>
               </div>
@@ -423,13 +429,13 @@ export function RoleForm() {
 
         {/* Error */}
         {error && (
-          <div className="mt-5 px-4 py-2.5 bg-[#fff4f4] border border-[#cf222e]/20 rounded-lg text-sm text-[#cf222e]">
+          <div className="mt-5 px-4 py-2.5 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-600 dark:text-red-400">
             {error}
           </div>
         )}
 
         {/* Actions */}
-        <div className="flex items-center justify-between mt-6 pt-5 border-t border-[#eaeef2]">
+        <div className="flex items-center justify-between mt-6 pt-5 border-t border-gray-200 dark:border-gray-700">
           {/* Delete — only in edit mode for non-system roles */}
           <div>
             {isEdit && !isSystem && (
@@ -437,8 +443,8 @@ export function RoleForm() {
                 type="button"
                 onClick={() => setShowDeleteConfirm(true)}
                 disabled={deleting}
-                className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#cf222e] border border-[#cf222e]/30
-                  rounded-lg hover:bg-[#ffebe9] transition-colors disabled:opacity-40"
+                className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800
+                  rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors disabled:opacity-40"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 {deleting ? 'Deleting…' : 'Delete Role'}
@@ -448,12 +454,12 @@ export function RoleForm() {
 
           <div className="flex items-center gap-2.5">
             <button type="button" onClick={() => navigate('/roles')}
-              className="px-4 py-2 text-sm font-medium text-[#57606a] border border-[#d1d9e0] rounded-lg hover:bg-[#f6f8fa] transition-colors">
+              className="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
               Cancel
             </button>
             <button type="submit" disabled={saving || !name.trim()}
-              className="flex items-center gap-2 px-5 py-2 bg-[#1f883d] hover:bg-[#1a7f37] disabled:opacity-50 disabled:cursor-not-allowed
-                text-white text-sm font-medium rounded-lg transition-colors shadow-sm">
+              className="inline-flex items-center gap-2 px-5 py-2 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed
+                text-white text-sm font-medium rounded-lg transition-colors">
               {saving && (
                 <svg className="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />

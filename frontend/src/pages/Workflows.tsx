@@ -5,9 +5,9 @@ import { useHasPermission } from '../hooks/usePermissions'
 import type { Workflow } from '../types'
 import {
   Plus, Play, Trash2, ExternalLink, Loader2,
-  Bookmark, Copy, Download, Upload, X, LayoutGrid,
-  List, MoreHorizontal, Pencil, StopCircle, Check,
-  BookmarkCheck, AlertTriangle, ChevronDown,
+  Bookmark, Copy, Download, Upload, X,
+  MoreHorizontal, Pencil, StopCircle, Check,
+  BookmarkCheck, AlertTriangle,
 } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 
@@ -79,27 +79,6 @@ function RunStrip({ last }: { last?: Workflow['last_execution'] }) {
   )
 }
 
-// ── Mini DAG SVG ──────────────────────────────────────────────────────────────
-function MiniDAG({ nodeCount }: { nodeCount: number }) {
-  const n = Math.min(Math.max(nodeCount, 1), 5)
-  const w = 80, h = 28, r = 5
-  const xs = Array.from({ length: n }, (_, i) => (i + 0.5) * (w / n))
-  const y = h / 2
-  return (
-    <svg width={w} height={h} className="flex-shrink-0">
-      {xs.slice(0, -1).map((x, i) => (
-        <line key={i} x1={x + r} y1={y} x2={xs[i + 1] - r} y2={y}
-          stroke="currentColor" strokeWidth={1.5} className="text-gray-300 dark:text-gray-600" />
-      ))}
-      {xs.map((x, i) => (
-        <circle key={i} cx={x} cy={y} r={r}
-          fill="white" stroke="currentColor" strokeWidth={1.5}
-          className="text-gray-300 dark:text-gray-600 dark:fill-gray-800" />
-      ))}
-    </svg>
-  )
-}
-
 // ── More menu ─────────────────────────────────────────────────────────────────
 function MoreMenu({ w, onRename, onTemplate, onClone, onExport, onToggle, onDelete, canEdit, canDelete }: {
   w: Workflow
@@ -158,129 +137,6 @@ function MoreMenu({ w, onRename, onTemplate, onClone, onExport, onToggle, onDele
   )
 }
 
-// ── Skeleton ──────────────────────────────────────────────────────────────────
-function SkeletonCard() {
-  return (
-    <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl p-5 animate-pulse">
-      <div className="flex justify-between mb-3">
-        <div className="h-4 bg-gray-100 dark:bg-gray-800 rounded w-32" />
-        <div className="h-5 bg-gray-100 dark:bg-gray-800 rounded-full w-14" />
-      </div>
-      <div className="h-7 bg-gray-100 dark:bg-gray-800 rounded mb-3" />
-      <div className="h-3 bg-gray-100 dark:bg-gray-800 rounded w-20 mb-4" />
-      <div className="flex gap-2">
-        <div className="h-7 bg-gray-100 dark:bg-gray-800 rounded-lg w-16" />
-        <div className="h-7 bg-gray-100 dark:bg-gray-800 rounded-lg w-16" />
-      </div>
-    </div>
-  )
-}
-
-// ── Pipeline card ─────────────────────────────────────────────────────────────
-function PipelineCard({
-  w, running, toggling, renaming,
-  onRun, onAbort, onToggle, onDelete, onTemplate, onClone, onExport,
-  onRenameStart, onRenameSubmit, onRenameCancel, renameValue, setRenameValue,
-  canEdit, canDelete,
-}: {
-  w: Workflow; running: boolean; toggling: boolean; renaming: boolean
-  onRun: () => void; onAbort: () => void; onToggle: () => void
-  onDelete: () => void; onTemplate: () => void; onClone: () => void; onExport: () => void
-  onRenameStart: () => void; onRenameSubmit: () => void; onRenameCancel: () => void
-  renameValue: string; setRenameValue: (v: string) => void
-  canEdit: boolean; canDelete: boolean
-}) {
-  const isRunning = w.last_execution && ['running', 'pending'].includes(w.last_execution.status)
-
-  return (
-    <div className={`group ${C.surface} rounded-xl ${C.border} p-5 flex flex-col gap-3 hover:shadow-md transition-shadow`}>
-      {/* Header */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex-1 min-w-0">
-          {renaming ? (
-            <input
-              autoFocus
-              value={renameValue}
-              onChange={e => setRenameValue(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') onRenameSubmit(); if (e.key === 'Escape') onRenameCancel() }}
-              onBlur={onRenameCancel}
-              className={`w-full text-sm font-semibold px-2 py-1 rounded-lg border border-indigo-500 outline-none ${C.surface} ${C.text}`}
-              onClick={e => e.stopPropagation()}
-            />
-          ) : (
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className={`text-sm font-semibold ${C.text} truncate`}>{w.name}</span>
-              {w.is_template && (
-                <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400">
-                  <BookmarkCheck className="w-2.5 h-2.5" /> Template
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-        <div className="flex items-center gap-1 flex-shrink-0">
-          <StatusChip active={w.is_active} />
-          <MoreMenu w={w} onRename={onRenameStart} onTemplate={onTemplate} onClone={onClone}
-            onExport={onExport} onToggle={onToggle} onDelete={onDelete}
-            canEdit={canEdit} canDelete={canDelete} />
-        </div>
-      </div>
-
-      {/* Mini DAG + task count */}
-      <div className="flex items-center gap-3">
-        <MiniDAG nodeCount={w.definition.nodes.length} />
-        <span className={`text-xs ${C.muted}`}>{w.definition.nodes.length} task{w.definition.nodes.length !== 1 ? 's' : ''}</span>
-      </div>
-
-      {/* Run strip + last result */}
-      <div className="flex items-center gap-3">
-        <RunStrip last={w.last_execution} />
-        <RunChip status={w.last_execution?.status} />
-        {w.last_execution?.started_at && (
-          <span className={`text-[11px] ${C.muted} ml-auto`} title={w.last_execution.started_at}>
-            {relTime(w.last_execution.started_at)}
-          </span>
-        )}
-      </div>
-
-      {/* Actions */}
-      <div className="flex items-center gap-2 mt-auto pt-1">
-        {isRunning ? (
-          <button
-            onClick={onAbort}
-            disabled={running || !canEdit}
-            className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 hover:opacity-80 transition-opacity disabled:opacity-40"
-          >
-            {running ? <Loader2 className="w-3 h-3 animate-spin" /> : <StopCircle className="w-3 h-3" />} Abort
-          </button>
-        ) : w.is_active ? (
-          <button
-            onClick={onRun}
-            disabled={running || !canEdit}
-            className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors disabled:opacity-40"
-          >
-            {running ? <Loader2 className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />} Run
-          </button>
-        ) : (
-          <button
-            onClick={onToggle}
-            disabled={toggling || !canEdit}
-            className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold py-1.5 rounded-lg border border-indigo-500 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950 transition-colors disabled:opacity-40"
-          >
-            {toggling ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />} Activate
-          </button>
-        )}
-        <button
-          onClick={() => window.open(`/workflows/${w.id}/edit`, '_blank', 'noopener')}
-          className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border ${C.border} ${C.muted} hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors`}
-        >
-          <ExternalLink className="w-3 h-3" /> Open
-        </button>
-      </div>
-    </div>
-  )
-}
-
 // ── Confirm dialog ────────────────────────────────────────────────────────────
 function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel, danger }: {
   title: string; message: string; confirmLabel: string
@@ -328,8 +184,6 @@ function ImportModal({ data, onConfirm, onCancel }: { data: Record<string, unkno
   )
 }
 
-type ViewMode = 'cards' | 'table'
-
 export function Workflows() {
   const navigate = useNavigate()
   const canEdit   = useHasPermission('workflows', 'edit')
@@ -337,7 +191,6 @@ export function Workflows() {
 
   const [workflows, setWorkflows] = useState<Workflow[]>([])
   const [loading, setLoading] = useState(true)
-  const [view, setView] = useState<ViewMode>('cards')
   const [search, setSearch] = useState('')
   const [filterState, setFilterState] = useState<'all' | 'active' | 'inactive'>('all')
   const [filterResult, setFilterResult] = useState<'all' | 'succeeded' | 'failed' | 'running'>('all')
@@ -472,15 +325,6 @@ export function Workflows() {
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <h1 className={`text-[28px] font-[600] ${C.text}`}>Pipelines</h1>
         <div className="flex items-center gap-2">
-          {/* View toggle */}
-          <div className={`flex items-center rounded-lg border ${C.border} overflow-hidden`}>
-            <button onClick={() => setView('cards')} className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${view === 'cards' ? 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100' : C.muted}`}>
-              <LayoutGrid className="w-3.5 h-3.5" /> Cards
-            </button>
-            <button onClick={() => setView('table')} className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border-l ${C.border} transition-colors ${view === 'table' ? 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100' : C.muted}`}>
-              <List className="w-3.5 h-3.5" /> Table
-            </button>
-          </div>
           <input ref={fileInputRef} type="file" accept=".json" className="hidden" onChange={handleFileSelect} />
           <button onClick={() => fileInputRef.current?.click()} className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border ${C.border} ${C.muted} hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors`}>
             <Upload className="w-3.5 h-3.5" /> Import
@@ -523,13 +367,7 @@ export function Workflows() {
 
       {/* ── Content ── */}
       {loading ? (
-        view === 'cards' ? (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}
-          </div>
-        ) : (
-          <div className={`${C.surface} rounded-xl ${C.border} animate-pulse h-40`} />
-        )
+        <div className={`${C.surface} rounded-xl ${C.border} animate-pulse h-40`} />
       ) : filtered.length === 0 ? (
         <div className={`flex flex-col items-center justify-center py-20 ${C.surface} rounded-xl ${C.border}`}>
           <p className={`text-sm font-semibold ${C.text} mb-1`}>
@@ -542,34 +380,7 @@ export function Workflows() {
             </button>
           )}
         </div>
-      ) : view === 'cards' ? (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          {filtered.map(w => (
-            <PipelineCard
-              key={w.id}
-              w={w}
-              running={runningIds.has(w.id)}
-              toggling={togglingIds.has(w.id)}
-              renaming={renamingId === w.id}
-              renameValue={renamingId === w.id ? renameValue : w.name}
-              setRenameValue={setRenameValue}
-              onRun={() => handleRun(w)}
-              onAbort={() => handleAbort(w)}
-              onToggle={() => handleToggle(w)}
-              onDelete={() => setDeleteConfirm(w)}
-              onTemplate={() => handleTemplate(w)}
-              onClone={() => handleClone(w)}
-              onExport={() => handleExport(w)}
-              onRenameStart={() => { setRenamingId(w.id); setRenameValue(w.name) }}
-              onRenameSubmit={handleRenameSubmit}
-              onRenameCancel={() => setRenamingId(null)}
-              canEdit={canEdit}
-              canDelete={canDelete}
-            />
-          ))}
-        </div>
       ) : (
-        /* ── Table view ── */
         <div className={`${C.surface} rounded-xl ${C.border} overflow-hidden`}>
           <table className="w-full text-sm">
             <thead>

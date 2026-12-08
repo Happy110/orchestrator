@@ -37,12 +37,15 @@ export function Sidebar() {
   return (
     <aside className="w-60 flex-shrink-0 h-screen sticky top-0 flex flex-col bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700">
       {/* Logo */}
-      <div className="flex items-center gap-2.5 px-5 h-14 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
+      <button
+        onClick={() => window.location.href = '/'}
+        className="flex items-center gap-2.5 px-5 h-14 border-b border-gray-200 dark:border-gray-700 flex-shrink-0 w-full text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+      >
         <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center flex-shrink-0">
           <Zap className="w-4 h-4 text-white" />
         </div>
         <span className="font-semibold text-gray-900 dark:text-gray-100 text-sm">Orchestrator</span>
-      </div>
+      </button>
 
       {/* Nav */}
       <nav className="flex-1 py-3 space-y-0.5 overflow-y-auto">
