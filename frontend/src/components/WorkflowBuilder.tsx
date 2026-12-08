@@ -1,3 +1,7 @@
+/**
+ * WorkflowBuilder — full DAG editor canvas.
+ * Option A: Focused & Calm — indigo accent, standard Tailwind grays.
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ReactFlow, {
   addEdge,
@@ -32,7 +36,7 @@ import {
   Shuffle, Repeat, Filter, SplitSquareHorizontal, Columns, CheckSquare, Variable, Database,
   GitMerge, Clock, Globe, Bell, ShieldAlert, RotateCcw,
   UserCheck, Search, FileText, Archive, FolderOpen, HardDrive,
-  Layers, Radio, Inbox, Hash, CheckCircle, ClipboardList, Bot, MessageSquare, Tag,
+  Layers, Radio, Inbox, Hash, ClipboardList, Bot, MessageSquare, Tag,
 } from 'lucide-react'
 import {
   IfNode, SwitchNode, FailNode,
@@ -64,7 +68,6 @@ import { ExecutionMonitor } from './workflow/ExecutionMonitor'
 // ---------------------------------------------------------------------------
 // Edge condition config
 // ---------------------------------------------------------------------------
-
 const EDGE_CONDITION_CFG: Record<EdgeCondition, { label: string; color: string }> = {
   on_success:    { label: 'Success',    color: '#22c55e' },
   on_failure:    { label: 'Failure',    color: '#ef4444' },
@@ -77,7 +80,6 @@ function getEdgeStyle(condition: EdgeCondition = 'on_success') {
   return { stroke: cfg.color, strokeWidth: 2 }
 }
 
-// Custom edge with condition label
 function ConditionalEdge({
   id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition,
   data, markerEnd, style,
@@ -85,12 +87,9 @@ function ConditionalEdge({
   const [edgePath, labelX, labelY] = getSmoothStepPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition })
   const condition: EdgeCondition = data?.condition ?? 'on_success'
   const cfg = EDGE_CONDITION_CFG[condition]
-
   if (condition === 'on_success') {
-    // Default — no label, standard look
     return <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={style} />
   }
-
   return (
     <>
       <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={style} />
@@ -162,7 +161,6 @@ function autoLayout(nodes: Node[], edges: Edge[]): Node[] {
   }
   const remaining = nodes.filter(n => !processed.has(n.id)).map(n => n.id)
   if (remaining.length) layers.push(remaining)
-
   const posMap = new Map<string, { x: number; y: number }>()
   layers.forEach((layer, col) => {
     const totalH = layer.length * NODE_H + (layer.length - 1) * ROW_GAP
@@ -175,30 +173,30 @@ function autoLayout(nodes: Node[], edges: Edge[]): Node[] {
 }
 
 // ---------------------------------------------------------------------------
-// Job type config
+// Job type config — Option A colors
 // ---------------------------------------------------------------------------
 const JOB_TYPE_CFG: Record<string, { label: string; icon: React.ElementType; strip: string; badge: string }> = {
-  command:    { label: 'CMD',    icon: Terminal,  strip: 'bg-[#0F6E66]',  badge: 'bg-[#0F6E66]/10 text-[#0F6E66] dark:bg-[#5EEAD4]/10 dark:text-[#5EEAD4]' },
+  command:    { label: 'CMD',    icon: Terminal,  strip: 'bg-indigo-600',  badge: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300' },
   shell:      { label: 'Shell',  icon: Code2,     strip: 'bg-purple-500', badge: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300' },
   python:     { label: 'Python', icon: FileCode,  strip: 'bg-blue-500',   badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' },
   powershell: { label: 'PS',     icon: Cpu,       strip: 'bg-green-500',  badge: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300' },
   batch:      { label: 'Batch',  icon: Zap,       strip: 'bg-orange-500', badge: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300' },
 }
 
-const HANDLE_T = { background: '#5A6888', width: 10, height: 10, border: '2px solid white', left: -5, boxShadow: '0 0 0 2px #5A6888', cursor: 'crosshair' as const }
-const HANDLE_S = { background: '#0F6E66', width: 10, height: 10, border: '2px solid white', right: -5, boxShadow: '0 0 0 2px #0F6E66', cursor: 'crosshair' as const }
+const HANDLE_T = { background: '#6B7280', width: 10, height: 10, border: '2px solid white', left: -5, boxShadow: '0 0 0 2px #6B7280', cursor: 'crosshair' as const }
+const HANDLE_S = { background: '#4F46E5', width: 10, height: 10, border: '2px solid white', right: -5, boxShadow: '0 0 0 2px #4F46E5', cursor: 'crosshair' as const }
 
 // ---------------------------------------------------------------------------
 // Shared node action bar
 // ---------------------------------------------------------------------------
 function NodeActions({ onEdit, onRemove }: { onEdit?: () => void; onRemove: () => void }) {
   return (
-    <div className="node-actions absolute bottom-0 left-0 right-0 flex border-t border-[#D5DCEA] dark:border-[#25304A] rounded-b-[14px] overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+    <div className="node-actions absolute bottom-0 left-0 right-0 flex border-t border-gray-200 dark:border-gray-700 rounded-b-[14px] overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-150">
       {onEdit && (
         <button
           onMouseDown={e => e.stopPropagation()}
           onClick={e => { e.stopPropagation(); onEdit() }}
-          className="flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] text-[#47536B] hover:bg-[#EDF1F8] hover:text-[#0F6E66] dark:hover:bg-[#151D30] dark:hover:text-[#5EEAD4] transition-colors bg-white dark:bg-[#0E1422]"
+          className="flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] text-gray-500 hover:bg-gray-50 hover:text-indigo-600 dark:hover:bg-gray-800 dark:hover:text-indigo-400 transition-colors bg-white dark:bg-gray-900"
         >
           <ExternalLink className="w-2.5 h-2.5" /> Edit
         </button>
@@ -206,7 +204,7 @@ function NodeActions({ onEdit, onRemove }: { onEdit?: () => void; onRemove: () =
       <button
         onMouseDown={e => e.stopPropagation()}
         onClick={e => { e.stopPropagation(); onRemove() }}
-        className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] text-[#47536B] hover:bg-[#B81C34]/10 hover:text-[#B81C34] dark:hover:text-[#FF6B7A] transition-colors bg-white dark:bg-[#0E1422] ${onEdit ? 'border-l border-[#D5DCEA] dark:border-[#25304A]' : ''}`}
+        className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-[10px] text-gray-500 hover:bg-red-50 hover:text-red-700 dark:hover:text-red-400 transition-colors bg-white dark:bg-gray-900 ${onEdit ? 'border-l border-gray-200 dark:border-gray-700' : ''}`}
       >
         <Trash2 className="w-2.5 h-2.5" /> Remove
       </button>
@@ -227,25 +225,24 @@ interface JobNodeData {
 }
 function JobNode({ data, selected }: NodeProps<JobNodeData>) {
   const nodeId = useNodeId()
-  const cfg = JOB_TYPE_CFG[data.job_type ?? ''] ?? { label: 'Job', icon: Zap, strip: 'bg-[#5A6888]', badge: 'bg-[#EDF1F8] text-[#47536B]' }
+  const cfg = JOB_TYPE_CFG[data.job_type ?? ''] ?? { label: 'Job', icon: Zap, strip: 'bg-gray-400', badge: 'bg-gray-100 text-gray-600' }
   const Icon = cfg.icon
   return (
     <div className={`group relative flex overflow-hidden rounded-[14px] border transition-all duration-150 w-[220px] min-h-[72px] pb-6
-      bg-white dark:bg-[#0E1422]
+      bg-white dark:bg-gray-900
       ${selected
-        ? 'border-[#0F6E66] dark:border-[#5EEAD4] shadow-lg shadow-[#0F6E66]/10'
-        : 'border-[#D5DCEA] dark:border-[#25304A] hover:shadow-md hover:border-[#0F6E66]/40 dark:hover:border-[#5EEAD4]/30'
+        ? 'border-indigo-500 ring-2 ring-indigo-500/20 shadow-lg'
+        : 'border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-indigo-400/50 dark:hover:border-indigo-500/40'
       }`}>
-      {/* Left color strip */}
       <div className={`w-1 flex-shrink-0 ${cfg.strip}`} />
       <Handle type="target" position={Position.Left} style={{ ...HANDLE_T, left: -5 }} />
       <div className="flex-1 px-3 pt-2.5 pb-1 min-w-0">
         <div className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold mb-1.5 ${cfg.badge}`}>
           <Icon className="w-2.5 h-2.5" />{cfg.label}
         </div>
-        <p className="text-[13px] font-semibold leading-tight truncate text-[#0F1729] dark:text-[#EAF0FF]">{data.label}</p>
+        <p className="text-[13px] font-semibold leading-tight truncate text-gray-900 dark:text-gray-100">{data.label}</p>
         {data.command && (
-          <p className="text-[10px] text-[#9AA8C7] truncate mt-0.5 font-mono">{data.command}</p>
+          <p className="text-[10px] text-gray-400 truncate mt-0.5 font-mono">{data.command}</p>
         )}
       </div>
       <Handle type="source" position={Position.Right} style={HANDLE_S} />
@@ -271,10 +268,10 @@ function WorkflowNodeCard({ data, selected }: NodeProps<WorkflowNodeData>) {
   const nodeId = useNodeId()
   return (
     <div className={`group relative flex overflow-hidden rounded-[14px] border transition-all duration-150 w-[220px] min-h-[72px] pb-6
-      bg-white dark:bg-[#0E1422]
+      bg-white dark:bg-gray-900
       ${selected
-        ? 'border-purple-500 shadow-lg shadow-purple-500/10'
-        : 'border-[#D5DCEA] dark:border-[#25304A] hover:shadow-md hover:border-purple-400/50'
+        ? 'border-purple-500 ring-2 ring-purple-500/20 shadow-lg'
+        : 'border-gray-200 dark:border-gray-700 hover:shadow-md hover:border-purple-400/50'
       }`}>
       <div className="w-1 flex-shrink-0 bg-purple-500" />
       <Handle type="target" position={Position.Left} style={{ ...HANDLE_T, left: -5 }} />
@@ -282,7 +279,7 @@ function WorkflowNodeCard({ data, selected }: NodeProps<WorkflowNodeData>) {
         <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold mb-1.5 bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
           <GitBranch className="w-2.5 h-2.5" /> Workflow
         </div>
-        <p className="text-[13px] font-semibold leading-tight truncate text-[#0F1729] dark:text-[#EAF0FF]">{data.label}</p>
+        <p className="text-[13px] font-semibold leading-tight truncate text-gray-900 dark:text-gray-100">{data.label}</p>
       </div>
       <Handle type="source" position={Position.Right} style={HANDLE_S} />
       <NodeActions
@@ -300,8 +297,8 @@ function ValidationToast({ message, type }: { message: string; type: 'error' | '
   return (
     <div className={`flex items-center gap-2 px-4 py-2.5 rounded-[20px] shadow-lg text-sm font-medium border
       ${type === 'error'
-        ? 'bg-white dark:bg-[#0E1422] text-[#B81C34] dark:text-[#FF6B7A] border-[#B81C34] dark:border-[#FF6B7A]'
-        : 'bg-white dark:bg-[#0E1422] text-[#166F38] dark:text-[#4ADE80] border-[#166F38] dark:border-[#4ADE80]'
+        ? 'bg-white dark:bg-gray-900 text-red-700 dark:text-red-400 border-red-300 dark:border-red-800'
+        : 'bg-white dark:bg-gray-900 text-green-700 dark:text-green-400 border-green-300 dark:border-green-800'
       }`}>
       {type === 'error' ? <AlertTriangle className="w-4 h-4 flex-shrink-0" /> : <CheckCircle2 className="w-4 h-4 flex-shrink-0" />}
       {message}
@@ -327,56 +324,52 @@ export interface WorkflowBuilderProps {
   lastNodeResults?: Record<string, any> | null
 }
 
-// ---------------------------------------------------------------------------
-// Steps panel — left side, searchable groups
-// ---------------------------------------------------------------------------
 const DRAG_JOB = 'application/reactflow-job'
 const DRAG_WF  = 'application/reactflow-workflow'
 
-// Group definitions for control-flow items
 type StepsGroup = 'Logic' | 'Data' | 'Variables' | 'AI' | 'Canvas'
 
 const CONTROL_FLOW_ITEMS: { type: string; label: string; desc: string; icon: React.ElementType; color: string; group: StepsGroup }[] = [
-  { type: 'if',                label: 'If Condition',      desc: 'TRUE / FALSE branch',   icon: GitBranch,            color: 'bg-amber-100 text-amber-700',   group: 'Logic'     },
-  { type: 'switch',            label: 'Switch',            desc: 'Multi-case routing',    icon: Shuffle,              color: 'bg-purple-100 text-purple-700', group: 'Logic'     },
-  { type: 'fail',              label: 'Fail',              desc: 'Terminate workflow',    icon: AlertTriangle,        color: 'bg-red-100 text-red-700',       group: 'Logic'     },
-  { type: 'foreach',           label: 'ForEach',           desc: 'Iterate over a list',   icon: Repeat,               color: 'bg-green-100 text-green-700',   group: 'Logic'     },
-  { type: 'until',             label: 'Until Loop',        desc: 'Loop / Exit branches',  icon: Repeat,               color: 'bg-cyan-100 text-cyan-700',     group: 'Logic'     },
-  { type: 'fork',              label: 'Fork',              desc: 'Start parallel branches',icon: GitBranch,            color: 'bg-blue-100 text-blue-700',     group: 'Logic'     },
-  { type: 'join',              label: 'Join',              desc: 'Merge parallel branches',icon: GitMerge,             color: 'bg-blue-100 text-blue-700',     group: 'Logic'     },
-  { type: 'try_catch',         label: 'Try/Catch',         desc: 'Catch node failures',   icon: ShieldAlert,          color: 'bg-orange-100 text-orange-700', group: 'Logic'     },
-  { type: 'retry_wrapper',     label: 'Retry',             desc: 'Retry on failure',      icon: RotateCcw,            color: 'bg-amber-100 text-amber-700',   group: 'Logic'     },
-  { type: 'approve',           label: 'Approval Gate',     desc: 'Human-in-the-loop',     icon: UserCheck,            color: 'bg-yellow-100 text-yellow-700', group: 'Logic'     },
-  { type: 'merge',             label: 'Merge',             desc: 'Collect multiple vars',  icon: GitMerge,             color: 'bg-slate-100 text-slate-700',   group: 'Logic'     },
-  { type: 'timer',             label: 'Timer',             desc: 'Wait until datetime',   icon: Clock,                color: 'bg-indigo-100 text-indigo-700', group: 'Logic'     },
-  { type: 'delay',             label: 'Delay',             desc: 'Wait N seconds',        icon: Clock,                color: 'bg-gray-100 text-gray-700',     group: 'Logic'     },
-  { type: 'webhook',           label: 'Webhook',           desc: 'HTTP call',             icon: Globe,                color: 'bg-slate-100 text-slate-700',   group: 'Logic'     },
-  { type: 'notify',            label: 'Notify',            desc: 'Send notification',     icon: Bell,                 color: 'bg-yellow-100 text-yellow-700', group: 'Logic'     },
-  { type: 'subflow',           label: 'Sub-Workflow',       desc: 'Invoke another workflow',icon: Layers,              color: 'bg-blue-100 text-blue-800',     group: 'Logic'     },
-  { type: 'emit_event',        label: 'Emit Event',         desc: 'Publish to event bus',  icon: Radio,               color: 'bg-fuchsia-100 text-fuchsia-700',group: 'Logic'    },
-  { type: 'wait_event',        label: 'Wait Event',         desc: 'Wait for event',        icon: Inbox,               color: 'bg-fuchsia-100 text-fuchsia-700',group: 'Logic'    },
-  { type: 'breakpoint',        label: 'Breakpoint',         desc: 'Debug pause point',     icon: AlertTriangle,       color: 'bg-red-100 text-red-700',        group: 'Logic'    },
-  { type: 'filter',            label: 'Filter',            desc: 'Filter list by expr',   icon: Filter,               color: 'bg-teal-100 text-teal-700',     group: 'Data'      },
-  { type: 'conditional_split', label: 'Cond. Split',       desc: 'Split on condition',    icon: SplitSquareHorizontal,color: 'bg-orange-100 text-orange-700', group: 'Data'      },
-  { type: 'derived_column',    label: 'Derive Column',     desc: 'Compute & store value', icon: Columns,              color: 'bg-sky-100 text-sky-700',       group: 'Data'      },
-  { type: 'validate',          label: 'Validate',          desc: 'Check rules',           icon: CheckSquare,          color: 'bg-indigo-100 text-indigo-700', group: 'Data'      },
-  { type: 'jsonpath',          label: 'JSONPath',          desc: 'Extract from JSON',     icon: Search,               color: 'bg-cyan-100 text-cyan-700',     group: 'Data'      },
-  { type: 'template',          label: 'Template',          desc: 'Render string template',icon: FileText,             color: 'bg-lime-100 text-lime-700',     group: 'Data'      },
-  { type: 'map_transform',     label: 'Map Transform',     desc: 'Map list items',        icon: Shuffle,              color: 'bg-emerald-100 text-emerald-700',group: 'Data'     },
-  { type: 'reduce_transform',  label: 'Reduce Transform',  desc: 'Reduce list to value',  icon: Archive,              color: 'bg-teal-100 text-teal-700',     group: 'Data'      },
-  { type: 'db_query',          label: 'DB Query',          desc: 'Run database query',    icon: Database,             color: 'bg-blue-100 text-blue-800',     group: 'Data'      },
-  { type: 'file_op',           label: 'File Op',           desc: 'Read / write files',    icon: FolderOpen,           color: 'bg-stone-100 text-stone-700',   group: 'Data'      },
-  { type: 'cache_op',          label: 'Cache Op',          desc: 'Get / set cache',       icon: HardDrive,            color: 'bg-purple-100 text-purple-700', group: 'Data'      },
-  { type: 'set_var',           label: 'Set Variable',      desc: 'Assign a variable',     icon: Variable,             color: 'bg-violet-100 text-violet-700', group: 'Variables' },
-  { type: 'get_var',           label: 'Get Variable',      desc: 'Read a variable',       icon: Database,             color: 'bg-pink-100 text-pink-700',     group: 'Variables' },
-  { type: 'counter',           label: 'Counter',           desc: 'Increment a counter',   icon: Hash,                 color: 'bg-rose-100 text-rose-700',     group: 'Variables' },
-  { type: 'checkpoint',        label: 'Checkpoint',        desc: 'Snapshot variables',    icon: CheckCircle2,         color: 'bg-green-100 text-green-700',   group: 'Variables' },
-  { type: 'audit_log',         label: 'Audit Log',         desc: 'Log with level',        icon: ClipboardList,        color: 'bg-slate-100 text-slate-700',   group: 'Variables' },
-  { type: 'llm_call',          label: 'LLM Call',          desc: 'Call Anthropic Claude', icon: Bot,                  color: 'bg-purple-100 text-purple-800', group: 'AI'        },
-  { type: 'prompt_template',   label: 'Prompt Template',   desc: 'Build prompt string',   icon: MessageSquare,        color: 'bg-violet-100 text-violet-700', group: 'AI'        },
-  { type: 'classifier',        label: 'Classifier',        desc: 'Rule-based classifier', icon: Tag,                  color: 'bg-purple-100 text-purple-700', group: 'AI'        },
-  { type: 'group',             label: 'Group',             desc: 'Visual grouping box',   icon: Layers,               color: 'bg-blue-100 text-blue-600',     group: 'Canvas'    },
-  { type: 'sticky',            label: 'Sticky Note',       desc: 'Annotation / comment',  icon: FileText,             color: 'bg-yellow-100 text-yellow-700', group: 'Canvas'    },
+  { type: 'if',                label: 'If Condition',      desc: 'TRUE / FALSE branch',    icon: GitBranch,            color: 'bg-amber-100 text-amber-700',    group: 'Logic'     },
+  { type: 'switch',            label: 'Switch',            desc: 'Multi-case routing',     icon: Shuffle,              color: 'bg-purple-100 text-purple-700',  group: 'Logic'     },
+  { type: 'fail',              label: 'Fail',              desc: 'Terminate workflow',     icon: AlertTriangle,        color: 'bg-red-100 text-red-700',        group: 'Logic'     },
+  { type: 'foreach',           label: 'ForEach',           desc: 'Iterate over a list',    icon: Repeat,               color: 'bg-green-100 text-green-700',    group: 'Logic'     },
+  { type: 'until',             label: 'Until Loop',        desc: 'Loop / Exit branches',   icon: Repeat,               color: 'bg-cyan-100 text-cyan-700',      group: 'Logic'     },
+  { type: 'fork',              label: 'Fork',              desc: 'Start parallel branches', icon: GitBranch,            color: 'bg-blue-100 text-blue-700',      group: 'Logic'     },
+  { type: 'join',              label: 'Join',              desc: 'Merge parallel branches', icon: GitMerge,             color: 'bg-blue-100 text-blue-700',      group: 'Logic'     },
+  { type: 'try_catch',         label: 'Try/Catch',         desc: 'Catch node failures',    icon: ShieldAlert,          color: 'bg-orange-100 text-orange-700',  group: 'Logic'     },
+  { type: 'retry_wrapper',     label: 'Retry',             desc: 'Retry on failure',       icon: RotateCcw,            color: 'bg-amber-100 text-amber-700',    group: 'Logic'     },
+  { type: 'approve',           label: 'Approval Gate',     desc: 'Human-in-the-loop',      icon: UserCheck,            color: 'bg-yellow-100 text-yellow-700',  group: 'Logic'     },
+  { type: 'merge',             label: 'Merge',             desc: 'Collect multiple vars',  icon: GitMerge,             color: 'bg-slate-100 text-slate-700',    group: 'Logic'     },
+  { type: 'timer',             label: 'Timer',             desc: 'Wait until datetime',    icon: Clock,                color: 'bg-indigo-100 text-indigo-700',  group: 'Logic'     },
+  { type: 'delay',             label: 'Delay',             desc: 'Wait N seconds',         icon: Clock,                color: 'bg-gray-100 text-gray-700',      group: 'Logic'     },
+  { type: 'webhook',           label: 'Webhook',           desc: 'HTTP call',              icon: Globe,                color: 'bg-slate-100 text-slate-700',    group: 'Logic'     },
+  { type: 'notify',            label: 'Notify',            desc: 'Send notification',      icon: Bell,                 color: 'bg-yellow-100 text-yellow-700',  group: 'Logic'     },
+  { type: 'subflow',           label: 'Sub-Workflow',      desc: 'Invoke another workflow', icon: Layers,              color: 'bg-blue-100 text-blue-800',      group: 'Logic'     },
+  { type: 'emit_event',        label: 'Emit Event',        desc: 'Publish to event bus',   icon: Radio,               color: 'bg-fuchsia-100 text-fuchsia-700', group: 'Logic'    },
+  { type: 'wait_event',        label: 'Wait Event',        desc: 'Wait for event',         icon: Inbox,               color: 'bg-fuchsia-100 text-fuchsia-700', group: 'Logic'    },
+  { type: 'breakpoint',        label: 'Breakpoint',        desc: 'Debug pause point',      icon: AlertTriangle,       color: 'bg-red-100 text-red-700',         group: 'Logic'    },
+  { type: 'filter',            label: 'Filter',            desc: 'Filter list by expr',    icon: Filter,               color: 'bg-teal-100 text-teal-700',      group: 'Data'      },
+  { type: 'conditional_split', label: 'Cond. Split',       desc: 'Split on condition',     icon: SplitSquareHorizontal, color: 'bg-orange-100 text-orange-700', group: 'Data'      },
+  { type: 'derived_column',    label: 'Derive Column',     desc: 'Compute & store value',  icon: Columns,              color: 'bg-sky-100 text-sky-700',        group: 'Data'      },
+  { type: 'validate',          label: 'Validate',          desc: 'Check rules',            icon: CheckSquare,          color: 'bg-indigo-100 text-indigo-700',  group: 'Data'      },
+  { type: 'jsonpath',          label: 'JSONPath',          desc: 'Extract from JSON',      icon: Search,               color: 'bg-cyan-100 text-cyan-700',      group: 'Data'      },
+  { type: 'template',          label: 'Template',          desc: 'Render string template', icon: FileText,             color: 'bg-lime-100 text-lime-700',      group: 'Data'      },
+  { type: 'map_transform',     label: 'Map Transform',     desc: 'Map list items',         icon: Shuffle,              color: 'bg-emerald-100 text-emerald-700', group: 'Data'     },
+  { type: 'reduce_transform',  label: 'Reduce Transform',  desc: 'Reduce list to value',   icon: Archive,              color: 'bg-teal-100 text-teal-700',      group: 'Data'      },
+  { type: 'db_query',          label: 'DB Query',          desc: 'Run database query',     icon: Database,             color: 'bg-blue-100 text-blue-800',      group: 'Data'      },
+  { type: 'file_op',           label: 'File Op',           desc: 'Read / write files',     icon: FolderOpen,           color: 'bg-stone-100 text-stone-700',    group: 'Data'      },
+  { type: 'cache_op',          label: 'Cache Op',          desc: 'Get / set cache',        icon: HardDrive,            color: 'bg-purple-100 text-purple-700',  group: 'Data'      },
+  { type: 'set_var',           label: 'Set Variable',      desc: 'Assign a variable',      icon: Variable,             color: 'bg-violet-100 text-violet-700',  group: 'Variables' },
+  { type: 'get_var',           label: 'Get Variable',      desc: 'Read a variable',        icon: Database,             color: 'bg-pink-100 text-pink-700',      group: 'Variables' },
+  { type: 'counter',           label: 'Counter',           desc: 'Increment a counter',    icon: Hash,                 color: 'bg-rose-100 text-rose-700',      group: 'Variables' },
+  { type: 'checkpoint',        label: 'Checkpoint',        desc: 'Snapshot variables',     icon: CheckCircle2,         color: 'bg-green-100 text-green-700',    group: 'Variables' },
+  { type: 'audit_log',         label: 'Audit Log',         desc: 'Log with level',         icon: ClipboardList,        color: 'bg-slate-100 text-slate-700',    group: 'Variables' },
+  { type: 'llm_call',          label: 'LLM Call',          desc: 'Call Anthropic Claude',  icon: Bot,                  color: 'bg-purple-100 text-purple-800',  group: 'AI'        },
+  { type: 'prompt_template',   label: 'Prompt Template',   desc: 'Build prompt string',    icon: MessageSquare,        color: 'bg-violet-100 text-violet-700',  group: 'AI'        },
+  { type: 'classifier',        label: 'Classifier',        desc: 'Rule-based classifier',  icon: Tag,                  color: 'bg-purple-100 text-purple-700',  group: 'AI'        },
+  { type: 'group',             label: 'Group',             desc: 'Visual grouping box',    icon: Layers,               color: 'bg-blue-100 text-blue-600',      group: 'Canvas'    },
+  { type: 'sticky',            label: 'Sticky Note',       desc: 'Annotation / comment',   icon: FileText,             color: 'bg-yellow-100 text-yellow-700',  group: 'Canvas'    },
 ]
 
 // ---------------------------------------------------------------------------
@@ -422,29 +415,29 @@ function StepsPanel({ jobs, workflows, onAddJob, onAddWorkflow, onAddControlNode
     const Icon = item.icon
     return (
       <button type="button" onClick={() => addCfNode(item.type)}
-        className="w-full flex items-center gap-2 px-2 py-1.5 rounded-[8px] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] transition-colors text-left group/item">
-        <div className={`w-6 h-6 rounded-[6px] flex-shrink-0 flex items-center justify-center ${item.color}`}>
+        className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-left group/item">
+        <div className={`w-6 h-6 rounded-md flex-shrink-0 flex items-center justify-center ${item.color}`}>
           <Icon className="w-3.5 h-3.5" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-medium text-[#0F1729] dark:text-[#EAF0FF] truncate">{item.label}</p>
-          <p className="text-[10px] text-[#9AA8C7] truncate">{item.desc}</p>
+          <p className="text-xs font-medium text-gray-900 dark:text-gray-100 truncate">{item.label}</p>
+          <p className="text-[10px] text-gray-400 truncate">{item.desc}</p>
         </div>
-        <span className="text-[9px] text-[#9AA8C7] opacity-0 group-hover/item:opacity-100 font-medium transition-opacity pr-1">+</span>
+        <span className="text-[9px] text-gray-400 opacity-0 group-hover/item:opacity-100 font-medium transition-opacity pr-1">+</span>
       </button>
     )
   }
 
   return (
-    <div className="flex-shrink-0 w-64 flex flex-col border-r border-[#D5DCEA] dark:border-[#25304A] bg-white dark:bg-[#0E1422] overflow-hidden">
+    <div className="flex-shrink-0 w-64 flex flex-col border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 overflow-hidden">
       {/* Search */}
-      <div className="px-3 py-2.5 border-b border-[#D5DCEA] dark:border-[#25304A] flex-shrink-0">
+      <div className="px-3 py-2.5 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
         <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#9AA8C7]" />
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
           <input
             value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Search steps…"
-            className="w-full pl-8 pr-3 py-1.5 text-xs rounded-[8px] border border-[#D5DCEA] dark:border-[#5A6888] bg-[#F5F7FB] dark:bg-[#151D30] text-[#0F1729] dark:text-[#EAF0FF] placeholder:text-[#9AA8C7] focus:outline-none focus:ring-2 focus:ring-[#0F6E66]/30 dark:focus:ring-[#5EEAD4]/30"
+            className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
           />
         </div>
       </div>
@@ -453,7 +446,7 @@ function StepsPanel({ jobs, workflows, onAddJob, onAddWorkflow, onAddControlNode
         {/* Recent */}
         {!q && recentItems.length > 0 && (
           <div className="px-2 py-1">
-            <p className="text-[9px] font-bold text-[#9AA8C7] uppercase tracking-widest px-2 pb-1">Recent</p>
+            <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest px-2 pb-1">Recent</p>
             {recentItems.map(item => <SectionItem key={item.type} item={item} />)}
           </div>
         )}
@@ -462,30 +455,30 @@ function StepsPanel({ jobs, workflows, onAddJob, onAddWorkflow, onAddControlNode
         {(!q || filteredJobs.length > 0) && (
           <div className="px-2 py-1">
             <button onClick={() => toggleGroup('Jobs')}
-              className="w-full flex items-center justify-between px-2 py-1 text-[9px] font-bold text-[#9AA8C7] uppercase tracking-widest hover:text-[#47536B] dark:hover:text-[#EAF0FF] transition-colors">
-              <span>Jobs {filteredJobs.length > 0 && <span className="normal-case font-normal ml-1 text-[#9AA8C7]">({filteredJobs.length})</span>}</span>
+              className="w-full flex items-center justify-between px-2 py-1 text-[9px] font-bold text-gray-400 uppercase tracking-widest hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+              <span>Jobs {filteredJobs.length > 0 && <span className="normal-case font-normal ml-1">({filteredJobs.length})</span>}</span>
               <ChevronLeft className={`w-3 h-3 transition-transform ${collapsed.has('Jobs') ? 'rotate-90' : '-rotate-90'}`} />
             </button>
             {!collapsed.has('Jobs') && (
               filteredJobs.length === 0
-                ? <p className="text-[10px] text-[#9AA8C7] px-2 py-1">No jobs found</p>
+                ? <p className="text-[10px] text-gray-400 px-2 py-1">No jobs found</p>
                 : filteredJobs.map(job => {
-                    const cfg = JOB_TYPE_CFG[job.job_type ?? ''] ?? { label: 'Job', icon: Zap, strip: 'bg-[#5A6888]', badge: 'bg-[#EDF1F8] text-[#47536B]' }
+                    const cfg = JOB_TYPE_CFG[job.job_type ?? ''] ?? { label: 'Job', icon: Zap, strip: 'bg-gray-400', badge: 'bg-gray-100 text-gray-600' }
                     const Icon = cfg.icon
                     return (
                       <button key={job.id} type="button"
                         onClick={() => onAddJob(job)}
                         draggable
                         onDragStart={e => { e.dataTransfer.setData(DRAG_JOB, String(job.id)); e.dataTransfer.effectAllowed = 'copy' }}
-                        className="w-full flex items-center gap-2 px-2 py-1.5 rounded-[8px] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] transition-colors text-left group/item">
-                        <div className={`w-6 h-6 rounded-[6px] flex-shrink-0 flex items-center justify-center ${cfg.badge}`}>
+                        className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-left group/item">
+                        <div className={`w-6 h-6 rounded-md flex-shrink-0 flex items-center justify-center ${cfg.badge}`}>
                           <Icon className="w-3.5 h-3.5" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs font-medium text-[#0F1729] dark:text-[#EAF0FF] truncate">{job.name}</p>
-                          <p className="text-[10px] text-[#9AA8C7]">{cfg.label}</p>
+                          <p className="text-xs font-medium text-gray-900 dark:text-gray-100 truncate">{job.name}</p>
+                          <p className="text-[10px] text-gray-400">{cfg.label}</p>
                         </div>
-                        <span className="text-[9px] text-[#9AA8C7] opacity-0 group-hover/item:opacity-100 font-medium transition-opacity pr-1">+</span>
+                        <span className="text-[9px] text-gray-400 opacity-0 group-hover/item:opacity-100 font-medium transition-opacity pr-1">+</span>
                       </button>
                     )
                   })
@@ -497,27 +490,27 @@ function StepsPanel({ jobs, workflows, onAddJob, onAddWorkflow, onAddControlNode
         {(!q || filteredWfs.length > 0) && (
           <div className="px-2 py-1">
             <button onClick={() => toggleGroup('Flows')}
-              className="w-full flex items-center justify-between px-2 py-1 text-[9px] font-bold text-[#9AA8C7] uppercase tracking-widest hover:text-[#47536B] dark:hover:text-[#EAF0FF] transition-colors">
-              <span>Flows {filteredWfs.length > 0 && <span className="normal-case font-normal ml-1 text-[#9AA8C7]">({filteredWfs.length})</span>}</span>
+              className="w-full flex items-center justify-between px-2 py-1 text-[9px] font-bold text-gray-400 uppercase tracking-widest hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+              <span>Flows {filteredWfs.length > 0 && <span className="normal-case font-normal ml-1">({filteredWfs.length})</span>}</span>
               <ChevronLeft className={`w-3 h-3 transition-transform ${collapsed.has('Flows') ? 'rotate-90' : '-rotate-90'}`} />
             </button>
             {!collapsed.has('Flows') && (
               filteredWfs.length === 0
-                ? <p className="text-[10px] text-[#9AA8C7] px-2 py-1">No flows found</p>
+                ? <p className="text-[10px] text-gray-400 px-2 py-1">No flows found</p>
                 : filteredWfs.map(wf => (
                     <button key={wf.id} type="button"
                       onClick={() => onAddWorkflow(wf)}
                       draggable
                       onDragStart={e => { e.dataTransfer.setData(DRAG_WF, String(wf.id)); e.dataTransfer.effectAllowed = 'copy' }}
-                      className="w-full flex items-center gap-2 px-2 py-1.5 rounded-[8px] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] transition-colors text-left group/item">
-                      <div className="w-6 h-6 rounded-[6px] flex-shrink-0 flex items-center justify-center bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
+                      className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-left group/item">
+                      <div className="w-6 h-6 rounded-md flex-shrink-0 flex items-center justify-center bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
                         <GitBranch className="w-3.5 h-3.5" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-[#0F1729] dark:text-[#EAF0FF] truncate">{wf.name}</p>
-                        <p className="text-[10px] text-[#9AA8C7]">{wf.definition?.nodes?.length ?? 0} steps</p>
+                        <p className="text-xs font-medium text-gray-900 dark:text-gray-100 truncate">{wf.name}</p>
+                        <p className="text-[10px] text-gray-400">{wf.definition?.nodes?.length ?? 0} steps</p>
                       </div>
-                      <span className="text-[9px] text-[#9AA8C7] opacity-0 group-hover/item:opacity-100 font-medium transition-opacity pr-1">+</span>
+                      <span className="text-[9px] text-gray-400 opacity-0 group-hover/item:opacity-100 font-medium transition-opacity pr-1">+</span>
                     </button>
                   ))
             )}
@@ -528,8 +521,8 @@ function StepsPanel({ jobs, workflows, onAddJob, onAddWorkflow, onAddControlNode
         {groups.map(g => ((!q || g.items.length > 0) && (
           <div key={g.key} className="px-2 py-1">
             <button onClick={() => toggleGroup(g.key)}
-              className="w-full flex items-center justify-between px-2 py-1 text-[9px] font-bold text-[#9AA8C7] uppercase tracking-widest hover:text-[#47536B] dark:hover:text-[#EAF0FF] transition-colors">
-              <span>{g.label} {g.items.length > 0 && <span className="normal-case font-normal ml-1 text-[#9AA8C7]">({g.items.length})</span>}</span>
+              className="w-full flex items-center justify-between px-2 py-1 text-[9px] font-bold text-gray-400 uppercase tracking-widest hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
+              <span>{g.label} {g.items.length > 0 && <span className="normal-case font-normal ml-1">({g.items.length})</span>}</span>
               <ChevronLeft className={`w-3 h-3 transition-transform ${collapsed.has(g.key) ? 'rotate-90' : '-rotate-90'}`} />
             </button>
             {!collapsed.has(g.key) && g.items.map(item => <SectionItem key={item.type} item={item} />)}
@@ -537,7 +530,7 @@ function StepsPanel({ jobs, workflows, onAddJob, onAddWorkflow, onAddControlNode
         )))}
       </div>
 
-      <div className="px-3 py-2 border-t border-[#D5DCEA] dark:border-[#25304A] text-[9px] text-[#9AA8C7] text-center flex-shrink-0">
+      <div className="px-3 py-2 border-t border-gray-200 dark:border-gray-700 text-[9px] text-gray-400 text-center flex-shrink-0">
         Click to add · Drag to place
       </div>
     </div>
@@ -580,12 +573,10 @@ export function WorkflowBuilder({
   const reactFlowWrapper = useRef<HTMLDivElement>(null)
   const rfInstance = useRef<ReactFlowInstance | null>(null)
 
-  // Config panel state
   const [configPanel, setConfigPanel] = useState<{
     nodeId: string; nodeType: string; label: string; config: Record<string, any>
   } | null>(null)
 
-  // Execution monitor panel
   const [showMonitor, setShowMonitor] = useState(false)
 
   const showToast = (message: string, type: 'error' | 'success') => {
@@ -594,7 +585,6 @@ export function WorkflowBuilder({
     toastTimerRef.current = setTimeout(() => setToast(null), 3000)
   }
 
-  // ---- node removal (stable ref so memoized nodeTypes see latest) ----
   const setNodesRef  = useRef<typeof setNodes | null>(null)
   const setEdgesRef  = useRef<typeof setEdges | null>(null)
   const edgesRef     = useRef<Edge[]>([])
@@ -626,7 +616,6 @@ export function WorkflowBuilder({
     else window.open(`/workflows/${wfId}/edit`, '_blank')
   }, [onEditWorkflow])
 
-  // nodeTypes defined once — callbacks are stable
   const nodeTypes = useMemo<NodeTypes>(() => ({
     jobNode: (props: NodeProps<JobNodeData>) => (
       <JobNode {...props} data={{ ...props.data, onRemove: removeNodeStable, onEditJob: editJobStable }} />
@@ -678,7 +667,6 @@ export function WorkflowBuilder({
 
   const edgeTypes = useMemo(() => ({ conditional: ConditionalEdge }), [])
 
-  // ---- build RF nodes/edges from definition ----
   const CF_NODE_TYPE_MAP: Record<string, string> = {
     if: 'ifNode', switch: 'switchNode', fail: 'failNode',
     foreach: 'foreachNode', until: 'untilNode', filter: 'filterNode',
@@ -749,7 +737,6 @@ export function WorkflowBuilder({
     setNodes(ns => ns.map(n => n.id !== nodeId ? n : { ...n, data: { ...n.data, label, config } }))
   }, [setNodes])
 
-  // keep refs up to date
   setNodesRef.current = setNodes
   setEdgesRef.current = setEdges
   edgesRef.current    = edges
@@ -786,7 +773,6 @@ export function WorkflowBuilder({
     showToast('Dependency added.', 'success')
   }, [setEdges])
 
-  // Cycle through edge conditions on edge click
   const CONDITIONS: EdgeCondition[] = ['on_success', 'on_failure', 'on_completion', 'on_skipped']
   const onEdgeClick = useCallback((_: React.MouseEvent, edge: Edge) => {
     setEdges(eds => eds.map(e => {
@@ -799,7 +785,6 @@ export function WorkflowBuilder({
     showToast(`Edge condition changed. Click edge to cycle.`, 'success')
   }, [setEdges])
 
-  // ---- add nodes ----
   const nextPos = (count: number) => ({ x: 60 + (count % 4) * 220, y: 60 + Math.floor(count / 4) * 130 })
 
   const addJobNode = useCallback((job: Job, position?: { x: number; y: number }) => {
@@ -827,14 +812,12 @@ export function WorkflowBuilder({
     }])
   }, [setNodes]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ---- layout + fit view ----
   const [layoutTick, setLayoutTick] = useState(0)
   const triggerLayout = () => {
     setNodes(ns => autoLayout(ns, edgesRef.current))
     setLayoutTick(t => t + 1)
   }
 
-  // ---- node alignment ----
   const alignNodes = useCallback((direction: string) => {
     setNodes(ns => {
       const selected = ns.filter(n => n.selected)
@@ -861,7 +844,6 @@ export function WorkflowBuilder({
     })
   }, [setNodes])
 
-  // Delete / Backspace key
   useEffect(() => {
     if (readOnly) return
     const handler = (e: KeyboardEvent) => {
@@ -875,7 +857,6 @@ export function WorkflowBuilder({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readOnly])
 
-  // ---- save ----
   const handleSave = async () => {
     setSaving(true)
     try {
@@ -907,7 +888,6 @@ export function WorkflowBuilder({
     }
   }
 
-  // ---- drag-and-drop from palette ----
   const onDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault()
     if (!rfInstance.current) return
@@ -928,51 +908,51 @@ export function WorkflowBuilder({
   const [bottomOpen, setBottomOpen] = useState(false)
 
   return (
-    <div className="flex flex-col h-full bg-[#F5F7FB] dark:bg-[#070A12]">
+    <div className="flex flex-col h-full bg-gray-50 dark:bg-gray-950">
       <style>{`
         .react-flow__node:focus { outline: none !important; }
         .react-flow__nodesselection { display: none !important; }
         .node-actions { pointer-events: auto; }
-        .react-flow__controls { border-radius: 12px !important; border: 1px solid #D5DCEA !important; box-shadow: 0 2px 8px rgba(0,0,0,0.06) !important; }
-        .react-flow__controls button { background: white !important; border-bottom-color: #D5DCEA !important; color: #47536B !important; }
-        .react-flow__controls button:hover { background: #EDF1F8 !important; }
-        .dark .react-flow__controls { border-color: #25304A !important; }
-        .dark .react-flow__controls button { background: #0E1422 !important; border-bottom-color: #25304A !important; color: #9AA8C7 !important; }
-        .dark .react-flow__controls button:hover { background: #151D30 !important; }
+        .react-flow__controls { border-radius: 10px !important; border: 1px solid #E5E7EB !important; box-shadow: 0 2px 8px rgba(0,0,0,0.06) !important; }
+        .react-flow__controls button { background: white !important; border-bottom-color: #E5E7EB !important; color: #6B7280 !important; }
+        .react-flow__controls button:hover { background: #F9FAFB !important; }
+        .dark .react-flow__controls { border-color: #374151 !important; }
+        .dark .react-flow__controls button { background: #111827 !important; border-bottom-color: #374151 !important; color: #9CA3AF !important; }
+        .dark .react-flow__controls button:hover { background: #1F2937 !important; }
       `}</style>
 
       {/* Toolbar */}
       {!readOnly && (
-        <div className="flex items-center gap-2 flex-wrap px-3 py-2 bg-white dark:bg-[#0E1422] border-b border-[#D5DCEA] dark:border-[#25304A] flex-shrink-0">
+        <div className="flex items-center gap-2 flex-wrap px-3 py-2 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
           <div className="flex items-center gap-3 mr-auto">
-            <span className="flex items-center gap-1.5 text-xs text-[#47536B] dark:text-[#9AA8C7]">
-              <span className="w-2 h-2 rounded-full bg-[#0F6E66] dark:bg-[#5EEAD4]" />{nodes.length} node{nodes.length !== 1 ? 's' : ''}
+            <span className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+              <span className="w-2 h-2 rounded-full bg-indigo-500" />{nodes.length} node{nodes.length !== 1 ? 's' : ''}
             </span>
-            <span className="flex items-center gap-1.5 text-xs text-[#47536B] dark:text-[#9AA8C7]">
-              <span className="w-2 h-2 rounded-full bg-[#4ADE80]" />{edges.length} edge{edges.length !== 1 ? 's' : ''}
+            <span className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+              <span className="w-2 h-2 rounded-full bg-green-500" />{edges.length} edge{edges.length !== 1 ? 's' : ''}
             </span>
           </div>
 
           <button onClick={triggerLayout} title="Auto-arrange and fit view"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-[#D5DCEA] dark:border-[#25304A] text-xs text-[#47536B] dark:text-[#9AA8C7] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] transition-colors">
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
             <LayoutDashboard className="w-3.5 h-3.5" /> Arrange
           </button>
 
-          <div className="w-px h-5 bg-[#D5DCEA] dark:bg-[#25304A]" />
+          <div className="w-px h-5 bg-gray-200 dark:bg-gray-700" />
 
           {lastNodeResults && (
             <button onClick={() => setShowMonitor(v => !v)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border text-xs font-medium transition-colors
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors
                 ${showMonitor
-                  ? 'bg-[#EDF1F8] dark:bg-[#151D30] border-[#0F6E66] dark:border-[#5EEAD4] text-[#0F6E66] dark:text-[#5EEAD4]'
-                  : 'border-[#D5DCEA] dark:border-[#25304A] text-[#47536B] dark:text-[#9AA8C7] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30]'}`}>
+                  ? 'bg-indigo-50 dark:bg-indigo-900/20 border-indigo-500 dark:border-indigo-400 text-indigo-600 dark:text-indigo-400'
+                  : 'border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800'}`}>
               Last Run
             </button>
           )}
 
           {onRun && (
             <button onClick={onRun}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-[8px] bg-[#0F6E66] dark:bg-[#5EEAD4] text-white dark:text-[#070A12] text-xs font-semibold hover:opacity-90 transition-opacity">
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-indigo-600 dark:bg-indigo-500 text-white text-xs font-semibold hover:bg-indigo-700 dark:hover:bg-indigo-600 transition-colors">
               ▶ Run
             </button>
           )}
@@ -982,7 +962,7 @@ export function WorkflowBuilder({
             const title = canSave === false ? 'Enter a workflow name' : nodes.length === 0 ? 'Add at least one node' : undefined
             return (
               <button onClick={handleSave} disabled={disabled} title={title}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-[8px] bg-[#0F1729] dark:bg-[#EAF0FF] text-white dark:text-[#0F1729] text-xs font-semibold hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity">
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-xs font-semibold hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity">
                 {saving && <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />}
                 Save
               </button>
@@ -1008,7 +988,7 @@ export function WorkflowBuilder({
         <div className="flex flex-col flex-1 overflow-hidden">
           <div
             ref={reactFlowWrapper}
-            className="flex-1 relative bg-[#F5F7FB] dark:bg-[#070A12]"
+            className="flex-1 relative bg-gray-50 dark:bg-gray-950"
             onDrop={!readOnly ? onDrop : undefined}
             onDragOver={!readOnly ? onDragOver : undefined}
           >
@@ -1032,11 +1012,11 @@ export function WorkflowBuilder({
               selectionOnDrag={false}
               proOptions={{ hideAttribution: true }}
             >
-              <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="#D5DCEA" />
+              <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="#E5E7EB" />
               <Controls showInteractive={!readOnly} onFitView={!readOnly ? triggerLayout : undefined} />
               <MiniMap
-                maskColor="rgba(245,247,251,0.8)"
-                style={{ borderRadius: 12, border: '1px solid #D5DCEA' }}
+                maskColor="rgba(249,250,251,0.8)"
+                style={{ borderRadius: 10, border: '1px solid #E5E7EB' }}
               />
 
               <FitViewOnLayout layoutTick={layoutTick} />
@@ -1050,17 +1030,17 @@ export function WorkflowBuilder({
               {nodes.length === 0 && !readOnly && (
                 <Panel position="top-center">
                   <div className="mt-24 text-center pointer-events-none select-none">
-                    <GitBranch className="w-10 h-10 text-[#D5DCEA] dark:text-[#25304A] mx-auto mb-3" />
-                    <p className="text-sm font-medium text-[#9AA8C7]">Canvas is empty</p>
-                    <p className="text-xs text-[#9AA8C7] mt-1 opacity-70">Click a step in the left panel or drag it here</p>
+                    <GitBranch className="w-10 h-10 text-gray-200 dark:text-gray-700 mx-auto mb-3" />
+                    <p className="text-sm font-medium text-gray-400">Canvas is empty</p>
+                    <p className="text-xs text-gray-400 mt-1 opacity-70">Click a step in the left panel or drag it here</p>
                   </div>
                 </Panel>
               )}
 
               {!readOnly && nodes.filter(n => n.selected).length >= 2 && (
                 <Panel position="top-right">
-                  <div className="bg-white dark:bg-[#0E1422] border border-[#D5DCEA] dark:border-[#25304A] rounded-[10px] shadow-md p-1.5 flex items-center gap-1 mr-2 mt-2">
-                    <span className="text-[9px] font-bold text-[#9AA8C7] uppercase pr-1">Align</span>
+                  <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-md p-1.5 flex items-center gap-1 mr-2 mt-2">
+                    <span className="text-[9px] font-bold text-gray-400 uppercase pr-1">Align</span>
                     {[
                       { dir: 'left',   title: 'Align Left',      label: '⇐' },
                       { dir: 'center', title: 'Align H Center',  label: '↔' },
@@ -1070,7 +1050,7 @@ export function WorkflowBuilder({
                       { dir: 'bottom', title: 'Align Bottom',    label: '⇓' },
                     ].map(({ dir, title, label }) => (
                       <button key={dir} onClick={() => alignNodes(dir)} title={title}
-                        className="w-6 h-6 text-xs rounded hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] hover:text-[#0F6E66] dark:hover:text-[#5EEAD4] text-[#9AA8C7] font-mono transition-colors">
+                        className="w-6 h-6 text-xs rounded hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-indigo-600 dark:hover:text-indigo-400 text-gray-400 font-mono transition-colors">
                         {label}
                       </button>
                     ))}
@@ -1082,33 +1062,33 @@ export function WorkflowBuilder({
 
           {/* Bottom collapsible panel */}
           {!readOnly && (
-            <div className={`flex-shrink-0 border-t border-[#D5DCEA] dark:border-[#25304A] bg-white dark:bg-[#0E1422] transition-all duration-200 ${bottomOpen ? 'h-48' : 'h-9'}`}>
+            <div className={`flex-shrink-0 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 transition-all duration-200 ${bottomOpen ? 'h-48' : 'h-9'}`}>
               <div className="flex items-center px-3 h-9 gap-1">
                 {(['timeline', 'problems', 'logs'] as const).map(tab => (
                   <button key={tab} onClick={() => { setBottomTab(tab); setBottomOpen(true) }}
-                    className={`px-3 py-1 rounded-[6px] text-[11px] font-semibold capitalize transition-colors
+                    className={`px-3 py-1 rounded-md text-[11px] font-semibold capitalize transition-colors
                       ${bottomTab === tab && bottomOpen
-                        ? 'bg-[#EDF1F8] dark:bg-[#151D30] text-[#0F1729] dark:text-[#EAF0FF]'
-                        : 'text-[#9AA8C7] hover:text-[#47536B] dark:hover:text-[#EAF0FF]'}`}>
+                        ? 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100'
+                        : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-200'}`}>
                     {tab}
                   </button>
                 ))}
                 <button onClick={() => setBottomOpen(v => !v)}
-                  className="ml-auto text-[#9AA8C7] hover:text-[#47536B] dark:hover:text-[#EAF0FF] transition-colors">
+                  className="ml-auto text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
                   <ChevronLeft className={`w-4 h-4 transition-transform ${bottomOpen ? '-rotate-90' : 'rotate-90'}`} />
                 </button>
               </div>
               {bottomOpen && (
-                <div className="px-3 pb-3 overflow-auto h-[calc(100%-2.25rem)] text-xs text-[#9AA8C7]">
+                <div className="px-3 pb-3 overflow-auto h-[calc(100%-2.25rem)] text-xs text-gray-400">
                   {bottomTab === 'timeline' && (
                     nodes.length === 0
                       ? <p className="pt-2">No nodes yet — add steps to see execution order.</p>
                       : <ol className="space-y-1 pt-1">
                           {nodes.map((n, i) => (
                             <li key={n.id} className="flex items-center gap-2">
-                              <span className="w-5 h-5 rounded-full bg-[#EDF1F8] dark:bg-[#151D30] text-[#47536B] dark:text-[#9AA8C7] flex items-center justify-center text-[9px] font-bold flex-shrink-0">{i + 1}</span>
-                              <span className="text-[#0F1729] dark:text-[#EAF0FF] font-medium">{(n.data as WorkflowNodeData | JobNodeData).label || n.id}</span>
-                              <span className="text-[#9AA8C7]">{n.type}</span>
+                              <span className="w-5 h-5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 flex items-center justify-center text-[9px] font-bold flex-shrink-0">{i + 1}</span>
+                              <span className="text-gray-900 dark:text-gray-100 font-medium">{(n.data as WorkflowNodeData | JobNodeData).label || n.id}</span>
+                              <span className="text-gray-400">{n.type}</span>
                             </li>
                           ))}
                         </ol>
@@ -1125,7 +1105,7 @@ export function WorkflowBuilder({
           )}
         </div>
 
-        {/* Config panel — RIGHT (overlay style) */}
+        {/* Config panel — RIGHT */}
         {configPanel && (
           <NodeConfigPanel
             nodeId={configPanel.nodeId}

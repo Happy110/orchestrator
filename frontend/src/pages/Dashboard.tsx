@@ -1,78 +1,66 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { dashboardApi } from '../api/dashboard'
 import { workflowsApi } from '../api/workflows'
-import type { DashboardStats, Workflow } from '../types'
+import { schedulesApi } from '../api/schedules'
+import type { DashboardStats, Workflow, Schedule } from '../types'
 import {
-  CheckCircle2, AlertTriangle, RefreshCw, XCircle,
-  Loader2, ArrowRight, ChevronDown,
+  CheckCircle2, AlertTriangle, XCircle, Loader2,
+  ArrowRight, RefreshCw, Activity,
 } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 
-// ── Design tokens ────────────────────────────────────────────────────────────
-const C = {
-  bg:        'bg-[#F5F7FB] dark:bg-[#070A12]',
-  surface:   'bg-white dark:bg-[#0E1422]',
-  raised:    'bg-[#EDF1F8] dark:bg-[#151D30]',
-  border:    'border border-[#D5DCEA] dark:border-[#25304A]',
-  text:      'text-[#0F1729] dark:text-[#EAF0FF]',
-  muted:     'text-[#47536B] dark:text-[#9AA8C7]',
-  success:   'text-[#166F38] dark:text-[#4ADE80]',
-  failed:    'text-[#B81C34] dark:text-[#FF6B7A]',
-  running:   'text-[#8A5300] dark:text-[#FBBF24]',
-  queued:    'text-[#4338CA] dark:text-[#A5B4FC]',
-  accentBg:  'bg-[#0F6E66] dark:bg-[#5EEAD4]',
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function relTime(iso: string | null | undefined) {
+  if (!iso) return '—'
+  try { return formatDistanceToNow(new Date(iso), { addSuffix: true }) }
+  catch { return '—' }
 }
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
-function relTime(iso: string | undefined) {
-  if (!iso) return '—'
-  return formatDistanceToNow(new Date(iso), { addSuffix: true })
+function fmtDuration(s: number | null | undefined) {
+  if (s == null) return '—'
+  if (s < 60) return `${s.toFixed(1)}s`
+  return `${Math.floor(s / 60)}m ${Math.round(s % 60)}s`
+}
+
+// Status → color for the 12×12 run squares
+function runColor(status: string) {
+  const s = status?.toLowerCase() ?? ''
+  if (s === 'success' || s === 'succeeded') return 'bg-green-500'
+  if (s === 'failed') return 'bg-red-400'
+  if (s === 'running') return 'bg-amber-400 animate-pulse'
+  return 'bg-gray-300 dark:bg-gray-600'
 }
 
 function StatusChip({ status }: { status: string }) {
   const s = status?.toLowerCase() ?? ''
   const cfg =
-    s === 'success' || s === 'succeeded' ? { dot: 'bg-[#4ADE80]', text: 'text-[#166F38] dark:text-[#4ADE80]', bg: 'bg-[#D1FAE5] dark:bg-[#166F38]/20', label: 'Succeeded' } :
-    s === 'failed'                        ? { dot: 'bg-[#FF6B7A]', text: 'text-[#B81C34] dark:text-[#FF6B7A]', bg: 'bg-[#FFE4E6] dark:bg-[#B81C34]/20', label: 'Failed' } :
-    s === 'running'                       ? { dot: 'bg-[#FBBF24] animate-pulse', text: 'text-[#8A5300] dark:text-[#FBBF24]', bg: 'bg-[#FEF3C7] dark:bg-[#8A5300]/20', label: 'Running' } :
-    s === 'pending' || s === 'queued'     ? { dot: 'bg-[#A5B4FC]', text: 'text-[#4338CA] dark:text-[#A5B4FC]', bg: 'bg-[#EEF2FF] dark:bg-[#4338CA]/20', label: 'Queued' } :
-    s === 'cancelled'                     ? { dot: 'bg-[#9AA8C7]', text: 'text-[#47536B] dark:text-[#9AA8C7]', bg: 'bg-[#EDF1F8] dark:bg-[#25304A]', label: 'Cancelled' } :
-    s === 'skipped'                       ? { dot: 'bg-[#9AA8C7]', text: 'text-[#47536B] dark:text-[#9AA8C7]', bg: 'bg-[#EDF1F8] dark:bg-[#25304A]', label: 'Skipped' } :
-    { dot: 'bg-[#9AA8C7]', text: 'text-[#47536B] dark:text-[#9AA8C7]', bg: 'bg-[#EDF1F8] dark:bg-[#25304A]', label: status }
+    s === 'success' || s === 'succeeded'
+      ? { cls: 'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400', label: 'Succeeded' }
+    : s === 'failed'
+      ? { cls: 'bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-400', label: 'Failed' }
+    : s === 'running'
+      ? { cls: 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400', label: 'Running' }
+    : s === 'pending' || s === 'queued'
+      ? { cls: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-400', label: 'Queued' }
+    : { cls: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400', label: status }
   return (
-    <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full ${cfg.bg} ${cfg.text}`}>
-      <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${cfg.dot}`} />
+    <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${cfg.cls}`}>
       {cfg.label}
     </span>
   )
 }
 
-function RunStrip({ runs }: { runs: { status: string }[] }) {
-  const bars = runs.slice(-20)
+// Skeleton row for loading state
+function SkeletonRow({ cols = 4 }: { cols?: number }) {
   return (
-    <div className="flex items-end gap-0.5 h-5">
-      {bars.map((r, i) => {
-        const s = r.status?.toLowerCase() ?? ''
-        const col =
-          s === 'success' || s === 'succeeded' ? 'bg-[#4ADE80]' :
-          s === 'failed' ? 'bg-[#FF6B7A]' :
-          s === 'running' ? 'bg-[#FBBF24]' :
-          'bg-[#9AA8C7]'
-        return <div key={i} className={`w-1.5 rounded-sm ${col}`} style={{ height: '100%' }} />
-      })}
-      {bars.length === 0 && <span className="text-[11px] text-[#9AA8C7]">No runs</span>}
-    </div>
-  )
-}
-
-function SkeletonCard() {
-  return (
-    <div className="bg-white dark:bg-[#0E1422] border border-[#D5DCEA] dark:border-[#25304A] rounded-[14px] p-5 animate-pulse">
-      <div className="h-4 bg-[#EDF1F8] dark:bg-[#151D30] rounded w-32 mb-3" />
-      <div className="h-8 bg-[#EDF1F8] dark:bg-[#151D30] rounded w-16 mb-2" />
-      <div className="h-3 bg-[#EDF1F8] dark:bg-[#151D30] rounded w-24" />
-    </div>
+    <tr className="border-b border-gray-100 dark:border-gray-800">
+      {Array.from({ length: cols }).map((_, i) => (
+        <td key={i} className="px-5 py-4">
+          <div className="h-3.5 bg-gray-100 dark:bg-gray-800 rounded animate-pulse" style={{ width: `${60 + (i * 20) % 40}%` }} />
+        </td>
+      ))}
+    </tr>
   )
 }
 
@@ -83,18 +71,27 @@ export function Dashboard() {
   const navigate = useNavigate()
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [workflows, setWorkflows] = useState<Workflow[]>([])
+  const [schedules, setSchedules] = useState<Schedule[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
   const [range, setRange] = useState<Range>('24h')
-  const [rangeOpen, setRangeOpen] = useState(false)
 
   const load = useCallback(async () => {
-    const [s, w] = await Promise.all([
-      dashboardApi.getStats(),
-      workflowsApi.list({ size: 50 }).then(r => r.items),
-    ])
-    setStats(s)
-    setWorkflows(w)
-    setLoading(false)
+    try {
+      setError(false)
+      const [s, w, sc] = await Promise.all([
+        dashboardApi.getStats(),
+        workflowsApi.list({ size: 50 }).then(r => r.items),
+        schedulesApi.list().catch(() => [] as Schedule[]),
+      ])
+      setStats(s)
+      setWorkflows(w)
+      setSchedules(Array.isArray(sc) ? sc : (sc as any)?.items ?? [])
+    } catch {
+      setError(true)
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   useEffect(() => {
@@ -103,102 +100,129 @@ export function Dashboard() {
     return () => clearInterval(id)
   }, [load])
 
-  const failed = useMemo(() =>
-    stats ? stats.recent_executions.filter(e => e.status === 'failed') : []
-  , [stats])
+  // Build a next_run lookup by workflow_id from schedules
+  const nextRunByWorkflow = useMemo(() => {
+    const map: Record<number, string> = {}
+    for (const sc of schedules) {
+      if (sc.workflow_id && sc.next_run && sc.is_enabled) {
+        const existing = map[sc.workflow_id]
+        if (!existing || sc.next_run < existing) {
+          map[sc.workflow_id] = sc.next_run
+        }
+      }
+    }
+    return map
+  }, [schedules])
 
-  const running = useMemo(() =>
-    stats ? stats.recent_executions.filter(e => e.status === 'running') : []
-  , [stats])
+  const failedExecs = useMemo(() =>
+    stats ? stats.recent_executions.filter(e => e.status === 'failed') : [], [stats])
 
-  const needsAttention = [...failed, ...running.filter(e => {
-    if (!e.started_at) return false
-    return (Date.now() - new Date(e.started_at).getTime()) > 60 * 60 * 1000
-  })]
+  const stuckExecs = useMemo(() =>
+    stats ? stats.recent_executions.filter(e => {
+      if (e.status !== 'running' || !e.started_at) return false
+      return (Date.now() - new Date(e.started_at).getTime()) > 60 * 60 * 1000 // >1h
+    }) : [], [stats])
 
+  const needsAttention = [...failedExecs, ...stuckExecs]
+
+  // ── Loading ──────────────────────────────────────────────────────────────
   if (loading) {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <div className="h-8 bg-[#EDF1F8] dark:bg-[#151D30] rounded w-20 animate-pulse" />
-          <div className="h-8 bg-[#EDF1F8] dark:bg-[#151D30] rounded w-24 animate-pulse" />
+          <div className="h-7 w-24 bg-gray-100 dark:bg-gray-800 rounded animate-pulse" />
+          <div className="h-8 w-32 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse" />
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[1,2,3,4].map(i => <SkeletonCard key={i} />)}
+        <div className="h-11 bg-gray-100 dark:bg-gray-800 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-6 space-y-4">
+            {[1,2,3,4].map(i => (
+              <div key={i} className="flex justify-between">
+                <div className="h-4 w-20 bg-gray-100 dark:bg-gray-800 rounded animate-pulse" />
+                <div className="h-4 w-10 bg-gray-100 dark:bg-gray-800 rounded animate-pulse" />
+              </div>
+            ))}
+          </div>
+          <div className="xl:col-span-2 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <table className="w-full"><tbody>{[1,2,3].map(i => <SkeletonRow key={i} cols={5} />)}</tbody></table>
+          </div>
         </div>
       </div>
     )
   }
 
-  if (!stats) {
+  // ── Error ────────────────────────────────────────────────────────────────
+  if (error || !stats) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-3">
-        <XCircle className="w-10 h-10 text-[#FF6B7A]" />
-        <p className={`text-sm ${C.muted}`}>Failed to load stats.</p>
-        <button onClick={load} className="text-xs font-medium text-[#0F6E66] dark:text-[#5EEAD4] flex items-center gap-1">
+        <XCircle className="w-10 h-10 text-red-400" />
+        <p className="text-sm text-gray-500 dark:text-gray-400">Failed to load overview.</p>
+        <button onClick={load} className="text-sm font-medium text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5 hover:underline">
           <RefreshCw className="w-3.5 h-3.5" /> Retry
         </button>
       </div>
     )
   }
 
+  const successRate = stats.success_rate != null ? stats.success_rate : null
+
   return (
     <div className="space-y-6">
+
       {/* ── Header ── */}
       <div className="flex items-center justify-between">
-        <h1 className={`text-[28px] font-[600] ${C.text}`}>Pulse</h1>
-        <div className="relative">
-          <button
-            onClick={() => setRangeOpen(o => !o)}
-            className={`flex items-center gap-2 text-sm font-medium px-3 py-1.5 rounded-lg border ${C.border} ${C.text} ${C.raised} hover:opacity-80 transition-opacity`}
-          >
-            {range} <ChevronDown className="w-3.5 h-3.5" />
-          </button>
-          {rangeOpen && (
-            <div className={`absolute right-0 mt-1 w-24 rounded-lg shadow-lg ${C.surface} ${C.border} py-1 z-10`}>
-              {RANGES.map(r => (
-                <button
-                  key={r}
-                  onClick={() => { setRange(r); setRangeOpen(false) }}
-                  className={`w-full text-left px-3 py-1.5 text-sm transition-colors ${C.muted} hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] ${range === r ? 'font-semibold text-[#0F6E66] dark:text-[#5EEAD4]' : ''}`}
-                >
-                  {r}
-                </button>
-              ))}
-            </div>
-          )}
+        <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100">Overview</h1>
+        {/* Range picker — visual only for now; range stored in state for future API use */}
+        <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 p-0.5 rounded-lg">
+          {RANGES.map(r => (
+            <button
+              key={r}
+              onClick={() => setRange(r)}
+              className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                range === r
+                  ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-sm'
+                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+              }`}
+            >
+              {r}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* ── Health banner ── */}
+      {/* ── Attention banner ── */}
       {needsAttention.length === 0 ? (
-        <div className="flex items-center gap-2 px-4 py-3 rounded-[14px] bg-[#D1FAE5] dark:bg-[#166F38]/20 border border-[#A7F3D0] dark:border-[#166F38]/40">
-          <CheckCircle2 className="w-4 h-4 text-[#166F38] dark:text-[#4ADE80] flex-shrink-0" />
-          <span className="text-sm font-medium text-[#166F38] dark:text-[#4ADE80]">All systems healthy</span>
+        <div className="flex items-center gap-2.5 px-4 py-2.5 bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 rounded-xl">
+          <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400 flex-shrink-0" />
+          <span className="text-sm font-medium text-green-700 dark:text-green-400">All pipelines healthy</span>
         </div>
       ) : (
-        <div className={`rounded-[14px] border border-[#FFE4E6] dark:border-[#B81C34]/40 ${C.surface} overflow-hidden`}>
-          <div className="flex items-center gap-2 px-4 py-3 bg-[#FFE4E6] dark:bg-[#B81C34]/20">
-            <AlertTriangle className="w-4 h-4 text-[#B81C34] dark:text-[#FF6B7A] flex-shrink-0" />
-            <span className="text-sm font-medium text-[#B81C34] dark:text-[#FF6B7A]">
+        <div className="bg-white dark:bg-gray-900 border border-red-200 dark:border-red-800 rounded-xl overflow-hidden">
+          <div className="flex items-center gap-2.5 px-4 py-2.5 bg-red-50 dark:bg-red-950/40 border-b border-red-200 dark:border-red-800">
+            <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 flex-shrink-0" />
+            <span className="text-sm font-semibold text-red-700 dark:text-red-400">
               {needsAttention.length} item{needsAttention.length !== 1 ? 's' : ''} need attention
             </span>
           </div>
-          <div className="divide-y divide-[#D5DCEA] dark:divide-[#25304A]">
+          <div className="divide-y divide-gray-100 dark:divide-gray-800">
             {needsAttention.map(ex => (
               <div key={ex.id} className="flex items-center justify-between px-4 py-3">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                   <StatusChip status={ex.status} />
-                  <span className={`text-sm font-medium ${C.text}`}>{ex.job_name ?? `Job #${ex.job_id}`}</span>
+                  <span className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+                    {ex.job_name ?? ex.workflow_name ?? `Run #${ex.id}`}
+                  </span>
                   {ex.started_at && (
-                    <span className={`text-xs ${C.muted}`} title={ex.started_at}>{relTime(ex.started_at)}</span>
+                    <span className="text-xs text-gray-400 dark:text-gray-500 flex-shrink-0" title={ex.started_at}>
+                      {relTime(ex.started_at)}
+                    </span>
                   )}
                 </div>
                 <button
                   onClick={() => navigate(`/executions/${ex.id}`)}
-                  className="text-xs font-semibold px-3 py-1 rounded-lg bg-[#0F6E66] dark:bg-[#5EEAD4] text-white dark:text-[#070A12] hover:opacity-80 transition-opacity"
+                  className="ml-4 flex-shrink-0 text-xs font-medium px-3 py-1 rounded-lg bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 hover:opacity-80 transition-opacity"
                 >
-                  {ex.status === 'failed' ? 'View' : 'Cancel'}
+                  {ex.status === 'failed' ? 'View' : ex.status === 'running' ? 'Cancel' : 'View'}
                 </button>
               </div>
             ))}
@@ -206,143 +230,233 @@ export function Dashboard() {
         </div>
       )}
 
-      {/* ── Count tiles ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { label: 'Job runs today',      value: stats.executions_today,   color: 'text-[#0F6E66] dark:text-[#5EEAD4]', onClick: () => navigate('/executions') },
-          { label: 'Workflow runs today', value: stats.total_workflows,    color: C.text,                                onClick: () => navigate('/workflows') },
-          { label: 'Failed',              value: stats.failed_today,       color: 'text-[#B81C34] dark:text-[#FF6B7A]', onClick: () => navigate('/executions?status=failed') },
-          { label: 'Running now',         value: stats.running_executions, color: 'text-[#8A5300] dark:text-[#FBBF24]', onClick: () => navigate('/executions?status=running') },
-        ].map(({ label, value, color, onClick }) => (
-          <button
-            key={label}
-            onClick={onClick}
-            className={`text-left ${C.surface} rounded-[14px] border ${C.border} p-5 hover:border-[#0F6E66] dark:hover:border-[#5EEAD4] transition-colors`}
-          >
-            <p className={`text-xs font-medium ${C.muted} mb-1`}>{label}</p>
-            <p className={`text-[28px] font-[600] tabular-nums ${color}`}>{value}</p>
-          </button>
-        ))}
-      </div>
+      {/* ── Main content: Today + Pipeline health ── */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
 
-      {/* ── Flow health + Recent ── */}
-      <div className="grid grid-cols-1 xl:grid-cols-5 gap-4">
-        {/* Flow health (60%) */}
-        <div className={`xl:col-span-3 ${C.surface} rounded-[14px] ${C.border} overflow-hidden`}>
-          <div className={`flex items-center justify-between px-5 py-3.5 border-b ${C.border}`}>
-            <span className={`text-sm font-semibold ${C.text}`}>Flow health</span>
-            <button onClick={() => navigate('/workflows')} className={`text-xs font-medium text-[#0F6E66] dark:text-[#5EEAD4] flex items-center gap-1`}>
-              All flows <ArrowRight className="w-3 h-3" />
-            </button>
+        {/* Today panel (30%) */}
+        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700">
+          <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-800">
+            <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">Today</span>
           </div>
-          {workflows.length === 0 ? (
-            <div className={`flex flex-col items-center justify-center py-12 text-sm ${C.muted}`}>No flows yet</div>
-          ) : (
-            <div className="divide-y divide-[#D5DCEA] dark:divide-[#25304A]">
-              {workflows.map(w => {
-                const last = w.last_execution
-                const succRate = last ? (last.status === 'success' || last.status === 'succeeded' ? 100 : 0) : null
-                return (
-                  <div key={w.id} className="flex items-center gap-4 px-5 py-3.5 hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] transition-colors cursor-pointer" onClick={() => window.open(`/workflows/${w.id}/edit`, '_blank')}>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className={`text-sm font-medium ${C.text} truncate`}>{w.name}</span>
-                        <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${w.is_active ? 'bg-[#D1FAE5] dark:bg-[#166F38]/20 text-[#166F38] dark:text-[#4ADE80]' : 'bg-[#EDF1F8] dark:bg-[#25304A] text-[#47536B] dark:text-[#9AA8C7]'}`}>
-                          {w.is_active ? 'Active' : 'Inactive'}
-                        </span>
-                      </div>
-                    </div>
-                    <RunStrip runs={last ? [last] : []} />
-                    {succRate !== null ? (
-                      <span className={`text-sm font-semibold tabular-nums ${C.success} w-12 text-right`}>{succRate}%</span>
-                    ) : (
-                      <span className={`text-xs ${C.muted} w-12 text-right`}>No runs</span>
-                    )}
-                    {last?.started_at ? (
-                      <span className={`text-xs ${C.muted} w-20 text-right`} title={last.started_at}>{relTime(last.started_at)}</span>
-                    ) : (
-                      <span className={`text-xs ${C.muted} w-20 text-right`}>Never run</span>
-                    )}
-                  </div>
-                )
-              })}
+          {stats.executions_today === 0 && stats.running_executions === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 gap-2">
+              <Activity className="w-7 h-7 text-gray-300 dark:text-gray-600" />
+              <p className="text-sm text-gray-400 dark:text-gray-500">No runs yet today</p>
             </div>
-          )}
-        </div>
-
-        {/* Today counts (40%) */}
-        <div className={`xl:col-span-2 ${C.surface} rounded-[14px] ${C.border} overflow-hidden`}>
-          <div className={`px-5 py-3.5 border-b ${C.border}`}>
-            <span className={`text-sm font-semibold ${C.text}`}>Today</span>
-          </div>
-          {stats.recent_executions.length === 0 ? (
-            <div className={`flex flex-col items-center justify-center py-12 text-sm ${C.muted}`}>No runs yet today</div>
           ) : (
-            <div className="px-5 py-4 space-y-4">
+            <div className="px-5 py-4 space-y-5">
+              {/* Each row: label + value with subtle left accent border */}
               {[
-                { label: 'Job runs',      value: stats.executions_today,   color: C.text },
-                { label: 'Workflow runs', value: stats.total_workflows,    color: C.text },
-                { label: 'Failed',        value: stats.failed_today,       color: stats.failed_today > 0 ? 'text-[#B81C34] dark:text-[#FF6B7A]' : C.text },
-                { label: 'Running',       value: stats.running_executions, color: stats.running_executions > 0 ? 'text-[#8A5300] dark:text-[#FBBF24]' : C.text },
-              ].map(({ label, value, color }) => (
-                <div key={label} className="flex items-center justify-between">
-                  <span className={`text-sm ${C.muted}`}>{label}</span>
-                  <span className={`text-sm font-semibold tabular-nums ${color}`}>{value}</span>
+                {
+                  label: 'Runs',
+                  value: stats.executions_today,
+                  valueClass: 'text-gray-900 dark:text-gray-100',
+                },
+                {
+                  label: 'Failed',
+                  value: stats.failed_today,
+                  valueClass: stats.failed_today > 0
+                    ? 'text-red-600 dark:text-red-400'
+                    : 'text-gray-900 dark:text-gray-100',
+                },
+                {
+                  label: 'Running',
+                  value: stats.running_executions,
+                  valueClass: stats.running_executions > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-gray-900 dark:text-gray-100',
+                },
+              ].map(({ label, value, valueClass }) => (
+                <div key={label} className="flex items-baseline justify-between pl-3 border-l-2 border-gray-200 dark:border-gray-700">
+                  <span className="text-sm text-gray-500 dark:text-gray-400">{label}</span>
+                  <span className={`text-xl font-semibold tabular-nums ${valueClass}`}>{value}</span>
                 </div>
               ))}
-              {stats.success_rate != null && (
+
+              {successRate != null && (
                 <>
-                  <div className={`h-px bg-[#D5DCEA] dark:bg-[#25304A]`} />
-                  <div className="flex items-center justify-between">
-                    <span className={`text-sm ${C.muted}`}>Success rate</span>
-                    <span className={`text-sm font-semibold tabular-nums ${C.success}`}>{stats.success_rate.toFixed(1)}%</span>
+                  <div className="border-t border-gray-100 dark:border-gray-800" />
+                  <div className="flex items-baseline justify-between pl-3 border-l-2 border-green-300 dark:border-green-700">
+                    <span className="text-sm text-gray-500 dark:text-gray-400">Success rate</span>
+                    <span className="text-xl font-semibold tabular-nums text-green-600 dark:text-green-400">
+                      {successRate.toFixed(0)}%
+                    </span>
                   </div>
                 </>
               )}
+
+              {stats.avg_duration_seconds != null && (
+                <div className="flex items-baseline justify-between pl-3 border-l-2 border-gray-200 dark:border-gray-700">
+                  <span className="text-sm text-gray-500 dark:text-gray-400">Avg duration</span>
+                  <span className="text-sm font-medium tabular-nums text-gray-500 dark:text-gray-400">
+                    {fmtDuration(stats.avg_duration_seconds)}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="px-5 py-3 border-t border-gray-100 dark:border-gray-800">
+            <Link to="/executions" className="text-xs font-medium text-indigo-600 dark:text-indigo-400 flex items-center gap-1 hover:underline">
+              View all runs <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Pipeline health (70%) */}
+        <div className="xl:col-span-2 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-gray-800">
+            <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">Pipeline health</span>
+            <Link to="/workflows" className="text-xs font-medium text-indigo-600 dark:text-indigo-400 flex items-center gap-1 hover:underline">
+              All pipelines <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
+
+          {workflows.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 gap-2">
+              <Activity className="w-7 h-7 text-gray-300 dark:text-gray-600" />
+              <p className="text-sm text-gray-400 dark:text-gray-500">No pipelines yet</p>
+              <Link to="/workflows" className="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+                Create a pipeline
+              </Link>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-gray-100 dark:border-gray-800">
+                    <th className="text-left px-5 py-2.5 text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide">Pipeline</th>
+                    {/* NOTE: last 7 runs requires a per-workflow execution history endpoint
+                        (not yet available). Currently shows the single last_execution. */}
+                    <th className="text-left px-5 py-2.5 text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide">Last runs</th>
+                    <th className="text-right px-5 py-2.5 text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide">Last run</th>
+                    <th className="text-right px-5 py-2.5 text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide">Next run</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
+                  {workflows.map(w => {
+                    const last = w.last_execution
+                    const nextRun = nextRunByWorkflow[w.id]
+                    // Only 1 run available per workflow from list endpoint
+                    const runSquares = last ? [last] : []
+                    return (
+                      <tr
+                        key={w.id}
+                        className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors cursor-pointer"
+                        onClick={() => navigate(`/workflows/${w.id}/edit`)}
+                      >
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-gray-900 dark:text-gray-100 truncate max-w-[180px]">{w.name}</span>
+                            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${
+                              w.is_active
+                                ? 'bg-green-50 dark:bg-green-950/50 text-green-700 dark:text-green-400'
+                                : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'
+                            }`}>
+                              {w.is_active ? 'Active' : 'Inactive'}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-5 py-4">
+                          {runSquares.length === 0 ? (
+                            <span className="text-xs text-gray-400 dark:text-gray-500">No runs yet</span>
+                          ) : (
+                            <div className="flex items-center gap-1">
+                              {runSquares.map((r, i) => (
+                                <div
+                                  key={i}
+                                  title={r.status}
+                                  className={`w-3 h-3 rounded-sm ${runColor(r.status)}`}
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-5 py-4 text-right">
+                          {last?.started_at ? (
+                            <span
+                              className="text-xs text-gray-500 dark:text-gray-400 tabular-nums"
+                              title={last.started_at}
+                            >
+                              {relTime(last.started_at)}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-gray-300 dark:text-gray-600">—</span>
+                          )}
+                        </td>
+                        <td className="px-5 py-4 text-right">
+                          {nextRun ? (
+                            <span
+                              className="text-xs text-gray-500 dark:text-gray-400 tabular-nums"
+                              title={nextRun}
+                            >
+                              {relTime(nextRun)}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-gray-300 dark:text-gray-600">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
       </div>
 
-      {/* ── Recent executions ── */}
-      <div className={`${C.surface} rounded-[14px] ${C.border} overflow-hidden`}>
-        <div className={`flex items-center justify-between px-5 py-3.5 border-b ${C.border}`}>
+      {/* ── Recent runs ── */}
+      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-gray-800">
           <div className="flex items-center gap-2">
-            <span className={`text-sm font-semibold ${C.text}`}>Recent executions</span>
-            <span className="flex items-center gap-1 text-[11px] text-[#166F38] dark:text-[#4ADE80]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#4ADE80] animate-pulse" /> Live
+            <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">Recent runs</span>
+            <span className="inline-flex items-center gap-1 text-[11px] text-green-600 dark:text-green-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> Live
             </span>
           </div>
-          <button onClick={() => navigate('/executions')} className="text-xs font-medium text-[#0F6E66] dark:text-[#5EEAD4] flex items-center gap-1">
+          <Link to="/executions" className="text-xs font-medium text-indigo-600 dark:text-indigo-400 flex items-center gap-1 hover:underline">
             View all <ArrowRight className="w-3 h-3" />
-          </button>
+          </Link>
         </div>
+
         {stats.recent_executions.length === 0 ? (
-          <div className={`flex flex-col items-center justify-center py-12 text-sm ${C.muted}`}>No runs yet today</div>
+          <div className="flex flex-col items-center justify-center py-12 gap-2">
+            <Activity className="w-7 h-7 text-gray-300 dark:text-gray-600" />
+            <p className="text-sm text-gray-400 dark:text-gray-500">No runs yet today</p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className={`border-b ${C.border} bg-[#EDF1F8] dark:bg-[#151D30]`}>
+                <tr className="border-b border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50">
                   {['Name', 'Status', 'Started', 'Duration'].map(h => (
-                    <th key={h} className={`text-left px-5 py-2.5 text-xs font-semibold uppercase tracking-wide ${C.muted}`}>{h}</th>
+                    <th key={h} className="text-left px-5 py-2.5 text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide">{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className={`divide-y divide-[#D5DCEA] dark:divide-[#25304A]`}>
-                {stats.recent_executions.map(ex => (
+              <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
+                {stats.recent_executions.slice(0, 10).map(ex => (
                   <tr
                     key={ex.id}
-                    className="hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] cursor-pointer transition-colors"
+                    className="hover:bg-gray-50 dark:hover:bg-gray-800/50 cursor-pointer transition-colors"
                     onClick={() => navigate(`/executions/${ex.id}`)}
                   >
-                    <td className={`px-5 py-3.5 font-medium ${C.text}`}>{ex.job_name ?? `Job #${ex.job_id}`}</td>
-                    <td className="px-5 py-3.5"><StatusChip status={ex.status} /></td>
-                    <td className={`px-5 py-3.5 text-xs ${C.muted}`} title={ex.started_at}>{relTime(ex.started_at)}</td>
-                    <td className={`px-5 py-3.5 text-xs font-mono ${C.muted}`}>
-                      {ex.duration_seconds != null ? `${ex.duration_seconds.toFixed(1)}s` : (
-                        ex.status === 'running' ? <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FBBF24]" /> : '—'
-                      )}
+                    <td className="px-5 py-3.5 font-medium text-gray-900 dark:text-gray-100">
+                      {ex.job_name ?? ex.workflow_name ?? `Run #${ex.id}`}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <StatusChip status={ex.status} />
+                    </td>
+                    <td className="px-5 py-3.5 text-xs text-gray-500 dark:text-gray-400 tabular-nums" title={ex.started_at ?? undefined}>
+                      {relTime(ex.started_at)}
+                    </td>
+                    <td className="px-5 py-3.5 text-xs font-mono text-gray-500 dark:text-gray-400 tabular-nums">
+                      {ex.duration_seconds != null
+                        ? fmtDuration(ex.duration_seconds)
+                        : ex.status === 'running'
+                          ? <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-500" />
+                          : '—'}
                     </td>
                   </tr>
                 ))}

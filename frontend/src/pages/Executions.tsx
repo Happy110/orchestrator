@@ -13,13 +13,13 @@ import { formatDistanceToNow, format } from 'date-fns'
 
 // ── Design tokens ────────────────────────────────────────────────
 const C = {
-  bg: 'bg-[#F5F7FB] dark:bg-[#070A12]',
-  surface: 'bg-white dark:bg-[#0E1422]',
-  raised: 'bg-[#EDF1F8] dark:bg-[#151D30]',
-  border: 'border-[#D5DCEA] dark:border-[#25304A]',
-  text: 'text-[#0F1729] dark:text-[#EAF0FF]',
-  muted: 'text-[#47536B] dark:text-[#9AA8C7]',
-  accent: 'text-[#0F6E66] dark:text-[#5EEAD4]',
+  bg: 'bg-gray-50 dark:bg-gray-950',
+  surface: 'bg-white dark:bg-gray-900',
+  raised: 'bg-gray-50 dark:bg-gray-800',
+  border: 'border-gray-200 dark:border-gray-700',
+  text: 'text-gray-900 dark:text-gray-100',
+  muted: 'text-gray-500 dark:text-gray-400',
+  accent: 'text-indigo-600 dark:text-indigo-400',
 }
 
 // ── Status helpers ───────────────────────────────────────────────
@@ -35,12 +35,12 @@ function statusLabel(s: string): string {
 
 function StatusChip({ status }: { status: ChipStatus }) {
   const cfg: Record<string, { icon: React.ReactNode; cls: string }> = {
-    success:   { icon: <CheckCircle2 className="w-3 h-3" />, cls: 'bg-[#166F38]/10 text-[#166F38] dark:bg-[#4ADE80]/10 dark:text-[#4ADE80]' },
-    failed:    { icon: <XCircle className="w-3 h-3" />,      cls: 'bg-[#B81C34]/10 text-[#B81C34] dark:bg-[#FF6B7A]/10 dark:text-[#FF6B7A]' },
-    running:   { icon: <Loader2 className="w-3 h-3 animate-spin" />, cls: 'bg-[#8A5300]/10 text-[#8A5300] dark:bg-[#FBBF24]/10 dark:text-[#FBBF24]' },
-    pending:   { icon: <Clock className="w-3 h-3" />,        cls: 'bg-[#4338CA]/10 text-[#4338CA] dark:bg-[#A5B4FC]/10 dark:text-[#A5B4FC]' },
-    cancelled: { icon: <MinusCircle className="w-3 h-3" />,  cls: 'bg-[#47536B]/10 text-[#47536B] dark:bg-[#9AA8C7]/10 dark:text-[#9AA8C7]' },
-    skipped:   { icon: <SkipForward className="w-3 h-3" />,  cls: 'bg-[#47536B]/10 text-[#47536B] dark:bg-[#9AA8C7]/10 dark:text-[#9AA8C7]' },
+    success:   { icon: <CheckCircle2 className="w-3 h-3" />, cls: 'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400' },
+    failed:    { icon: <XCircle className="w-3 h-3" />,      cls: 'bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-400' },
+    running:   { icon: <Loader2 className="w-3 h-3 animate-spin" />, cls: 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400' },
+    pending:   { icon: <Clock className="w-3 h-3" />,        cls: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-400' },
+    cancelled: { icon: <MinusCircle className="w-3 h-3" />,  cls: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400' },
+    skipped:   { icon: <SkipForward className="w-3 h-3" />,  cls: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400' },
   }
   const { icon, cls } = cfg[status] ?? cfg.pending
   return (
@@ -99,7 +99,7 @@ function RunDrawer({ ex, onClose, onRefresh }: { ex: Execution; onClose: () => v
             </div>
             <p className={`text-xs mt-0.5 ${C.muted}`}>Run #{ex.id}</p>
           </div>
-          <button onClick={onClose} className={`p-1.5 rounded-[8px] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] ${C.muted}`}>
+          <button onClick={onClose} className={`p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 ${C.muted}`}>
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -109,7 +109,7 @@ function RunDrawer({ ex, onClose, onRefresh }: { ex: Execution; onClose: () => v
             <button key={t} onClick={() => setTab(t)}
               className={`px-4 py-2.5 text-sm font-medium capitalize border-b-2 -mb-px transition-colors ${
                 tab === t
-                  ? `border-[#0F6E66] dark:border-[#5EEAD4] ${C.accent}`
+                  ? `border-indigo-600 dark:border-indigo-400 ${C.accent}`
                   : `border-transparent ${C.muted} hover:${C.text}`
               }`}>{t}</button>
           ))}
@@ -123,19 +123,19 @@ function RunDrawer({ ex, onClose, onRefresh }: { ex: Execution; onClose: () => v
                   <Search className={`absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 ${C.muted}`} />
                   <input value={logSearch} onChange={e => setLogSearch(e.target.value)}
                     placeholder="Search logs…"
-                    className={`w-full pl-7 pr-3 py-1 text-xs rounded-[8px] border ${C.border} ${C.surface} ${C.text} focus:outline-none focus:ring-2 focus:ring-[#0F6E66]/30`} />
+                    className={`w-full pl-7 pr-3 py-1 text-xs rounded-lg border ${C.border} ${C.surface} ${C.text} focus:outline-none focus:ring-2 focus:ring-indigo-500/30`} />
                 </div>
                 <button onClick={() => setWrap(w => !w)} title="Toggle line wrap"
-                  className={`p-1.5 rounded-[8px] text-xs ${wrap ? `${C.accent}` : C.muted} hover:bg-[#EDF1F8] dark:hover:bg-[#151D30]`}>
+                  className={`p-1.5 rounded-lg text-xs ${wrap ? `${C.accent}` : C.muted} hover:bg-gray-100 dark:hover:bg-gray-800`}>
                   <WrapText className="w-3.5 h-3.5" />
                 </button>
                 <button onClick={() => navigator.clipboard.writeText(logs)}
-                  className={`p-1.5 rounded-[8px] ${C.muted} hover:bg-[#EDF1F8] dark:hover:bg-[#151D30]`} title="Copy logs">
+                  className={`p-1.5 rounded-lg ${C.muted} hover:bg-gray-100 dark:hover:bg-gray-800`} title="Copy logs">
                   <Copy className="w-3.5 h-3.5" />
                 </button>
                 <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(logs)}`}
                   download={`run-${ex.id}.log`}
-                  className={`p-1.5 rounded-[8px] ${C.muted} hover:bg-[#EDF1F8] dark:hover:bg-[#151D30]`} title="Download logs">
+                  className={`p-1.5 rounded-lg ${C.muted} hover:bg-gray-100 dark:hover:bg-gray-800`} title="Download logs">
                   <Download className="w-3.5 h-3.5" />
                 </a>
               </div>
@@ -166,7 +166,7 @@ function RunDrawer({ ex, onClose, onRefresh }: { ex: Execution; onClose: () => v
         <div className={`flex items-center gap-2 px-5 py-3 border-t ${C.border} flex-shrink-0`}>
           {ex.status === 'running' && (
             <button onClick={handleCancel} disabled={cancelling}
-              className="px-3 py-1.5 text-xs font-semibold rounded-[8px] bg-[#B81C34]/10 text-[#B81C34] dark:bg-[#FF6B7A]/10 dark:text-[#FF6B7A] hover:opacity-80 disabled:opacity-50">
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400 hover:opacity-80 disabled:opacity-50">
               {cancelling ? 'Cancelling…' : 'Cancel run'}
             </button>
           )}
@@ -298,7 +298,7 @@ export function Executions() {
               <BarChart2 className="w-3.5 h-3.5" /> Timeline
             </button>
           </div>
-          <button onClick={() => fetchExecutions(status)} className={`p-2 rounded-[8px] ${C.muted} hover:bg-[#EDF1F8] dark:hover:bg-[#151D30]`}>
+          <button onClick={() => fetchExecutions(status)} className={`p-2 rounded-lg ${C.muted} hover:bg-gray-100 dark:hover:bg-gray-800`}>
             <RefreshCw className="w-4 h-4" />
           </button>
         </div>
@@ -307,7 +307,7 @@ export function Executions() {
       {/* New runs pill */}
       {pendingCount > 0 && (
         <button onClick={() => { setPendingCount(0); fetchExecutions(status) }}
-          className={`flex items-center gap-2 mx-auto px-4 py-2 rounded-full text-sm font-semibold shadow-lg ${C.accent} bg-[#0F6E66]/10 dark:bg-[#5EEAD4]/10 border border-[#0F6E66]/20 dark:border-[#5EEAD4]/20 animate-bounce`}>
+          className={`flex items-center gap-2 mx-auto px-4 py-2 rounded-full text-sm font-semibold shadow-lg ${C.accent} bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 animate-bounce`}>
           <RefreshCw className="w-3.5 h-3.5" /> {pendingCount} new run{pendingCount > 1 ? 's' : ''}
         </button>
       )}
@@ -318,7 +318,7 @@ export function Executions() {
           <button key={s} onClick={() => changeStatus(s)}
             className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
               status === s
-                ? `border-[#0F6E66] dark:border-[#5EEAD4] ${C.accent}`
+                ? `border-indigo-600 dark:border-indigo-400 ${C.accent}`
                 : `border-transparent ${C.muted} hover:${C.text}`
             }`}>{TAB_LABEL[s]}</button>
         ))}
@@ -329,7 +329,7 @@ export function Executions() {
         <div className="relative">
           <Search className={`absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 ${C.muted}`} />
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search runs…"
-            className={`pl-8 pr-3 py-1.5 text-sm rounded-[8px] border ${C.border} ${C.surface} ${C.text} focus:outline-none focus:ring-2 focus:ring-[#0F6E66]/30 w-56`} />
+            className={`pl-8 pr-3 py-1.5 text-sm rounded-lg border ${C.border} ${C.surface} ${C.text} focus:outline-none focus:ring-2 focus:ring-indigo-500/30 w-56`} />
         </div>
         <div className="flex items-center gap-1">
           {DATE_OPTIONS.map(d => (
@@ -370,7 +370,7 @@ export function Executions() {
                 {wfGroups.map(group => (
                   <>
                     <tr key={`wf-${group.id}`}
-                      className={`border-b ${C.border} hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] cursor-pointer transition-colors`}
+                      className={`border-b ${C.border} hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer transition-colors`}
                       onClick={() => toggleExpand(group.id)}>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
@@ -389,7 +389,7 @@ export function Executions() {
                     </tr>
                     {expanded.has(group.id) && group.steps.map((step, i) => (
                       <tr key={`step-${step.id}`}
-                        className={`border-b ${C.border} hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] cursor-pointer`}
+                        className={`border-b ${C.border} hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer`}
                         onClick={e => { e.stopPropagation(); setDrawer(step) }}>
                         <td className="px-4 py-3 pl-12">
                           <div className="flex items-center gap-2">
@@ -409,7 +409,7 @@ export function Executions() {
                 {/* Standalone job runs */}
                 {filtered.map(ex => (
                   <tr key={`job-${ex.id}`}
-                    className={`border-b ${C.border} last:border-0 hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] cursor-pointer transition-colors`}
+                    className={`border-b ${C.border} last:border-0 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer transition-colors`}
                     onClick={() => setDrawer(ex)}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">

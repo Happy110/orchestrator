@@ -12,14 +12,14 @@ import { format, addMinutes, addHours, addDays, addWeeks, addMonths, startOfWeek
 
 // ── Design tokens ────────────────────────────────────────────────
 const C = {
-  bg: 'bg-[#F5F7FB] dark:bg-[#070A12]',
-  surface: 'bg-white dark:bg-[#0E1422]',
-  raised: 'bg-[#EDF1F8] dark:bg-[#151D30]',
-  border: 'border-[#D5DCEA] dark:border-[#25304A]',
-  text: 'text-[#0F1729] dark:text-[#EAF0FF]',
-  muted: 'text-[#47536B] dark:text-[#9AA8C7]',
-  accent: 'text-[#0F6E66] dark:text-[#5EEAD4]',
-  accentBg: 'bg-[#0F6E66] dark:bg-[#5EEAD4]',
+  bg: 'bg-gray-50 dark:bg-gray-950',
+  surface: 'bg-white dark:bg-gray-900',
+  raised: 'bg-gray-50 dark:bg-gray-800',
+  border: 'border-gray-200 dark:border-gray-700',
+  text: 'text-gray-900 dark:text-gray-100',
+  muted: 'text-gray-500 dark:text-gray-400',
+  accent: 'text-indigo-600 dark:text-indigo-400',
+  accentBg: 'bg-indigo-600 hover:bg-indigo-700',
 }
 
 // ── Cron helpers ─────────────────────────────────────────────────
@@ -150,7 +150,7 @@ function ScheduleDrawer({ schedule, onClose, onSaved, workflows }: {
           <h3 className={`text-base font-semibold ${C.text}`}>
             {schedule ? `Edit schedule` : 'New schedule'}
           </h3>
-          <button onClick={onClose} className={`p-1.5 rounded-[8px] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] ${C.muted}`}>
+          <button onClick={onClose} className={`p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 ${C.muted}`}>
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -170,7 +170,7 @@ function ScheduleDrawer({ schedule, onClose, onSaved, workflows }: {
                 <button key={opt.value} onClick={() => setFreq(opt.value)}
                   className={`px-3 py-2 text-xs rounded-[8px] text-left font-medium border transition-colors ${
                     freq === opt.value
-                      ? `border-[#0F6E66] dark:border-[#5EEAD4] ${C.accent} bg-[#0F6E66]/5 dark:bg-[#5EEAD4]/5`
+                      ? `border-indigo-600 dark:border-indigo-400 ${C.accent} bg-indigo-50 dark:bg-indigo-950`
                       : `${C.border} ${C.muted} hover:${C.raised}`
                   }`}>{opt.label}</button>
               ))}
@@ -182,21 +182,21 @@ function ScheduleDrawer({ schedule, onClose, onSaved, workflows }: {
             <div>
               <label className={`block text-xs font-semibold mb-1.5 ${C.muted}`}>Every N minutes</label>
               <input type="number" min={1} max={59} value={minuteN} onChange={e => setMinuteN(+e.target.value)}
-                className={`w-24 px-3 py-1.5 text-sm rounded-[8px] border ${C.border} ${C.surface} ${C.text} focus:outline-none focus:ring-2 focus:ring-[#0F6E66]/30`} />
+                className={`w-24 px-3 py-1.5 text-sm rounded-lg border ${C.border} ${C.surface} ${C.text} focus:outline-none focus:ring-2 focus:ring-indigo-500/30`} />
             </div>
           )}
           {['daily', 'weekdays', 'weekly', 'monthly'].includes(freq) && (
             <div>
               <label className={`block text-xs font-semibold mb-1.5 ${C.muted}`}>Hour (0–23)</label>
               <input type="number" min={0} max={23} value={hourVal} onChange={e => setHourVal(+e.target.value)}
-                className={`w-24 px-3 py-1.5 text-sm rounded-[8px] border ${C.border} ${C.surface} ${C.text} focus:outline-none focus:ring-2 focus:ring-[#0F6E66]/30`} />
+                className={`w-24 px-3 py-1.5 text-sm rounded-lg border ${C.border} ${C.surface} ${C.text} focus:outline-none focus:ring-2 focus:ring-indigo-500/30`} />
             </div>
           )}
           {freq === 'custom' && (
             <div>
               <label className={`block text-xs font-semibold mb-1.5 ${C.muted}`}>Cron expression</label>
               <input value={cron} onChange={e => setCron(e.target.value)}
-                className={`w-full px-3 py-1.5 text-sm font-mono rounded-[8px] border ${C.border} ${C.surface} ${C.text} focus:outline-none focus:ring-2 focus:ring-[#0F6E66]/30`} />
+                className={`w-full px-3 py-1.5 text-sm font-mono rounded-lg border ${C.border} ${C.surface} ${C.text} focus:outline-none focus:ring-2 focus:ring-indigo-500/30`} />
               <p className={`text-xs mt-1 ${C.muted}`}>{cronToHuman(cron)}</p>
             </div>
           )}
@@ -205,7 +205,7 @@ function ScheduleDrawer({ schedule, onClose, onSaved, workflows }: {
           <div>
             <label className={`block text-xs font-semibold mb-1.5 ${C.muted}`}>Timezone</label>
             <input value={tz} onChange={e => setTz(e.target.value)}
-              className={`w-full px-3 py-1.5 text-sm rounded-[8px] border ${C.border} ${C.surface} ${C.text} focus:outline-none focus:ring-2 focus:ring-[#0F6E66]/30`} />
+              className={`w-full px-3 py-1.5 text-sm rounded-lg border ${C.border} ${C.surface} ${C.text} focus:outline-none focus:ring-2 focus:ring-indigo-500/30`} />
           </div>
 
           {/* Next runs preview */}
@@ -228,7 +228,7 @@ function ScheduleDrawer({ schedule, onClose, onSaved, workflows }: {
         <div className={`flex items-center justify-end gap-3 px-5 py-4 border-t ${C.border}`}>
           <button onClick={onClose} className={`px-4 py-2 text-sm rounded-[8px] ${C.raised} ${C.text} font-medium`}>Cancel</button>
           <button onClick={handleSave} disabled={saving}
-            className={`px-4 py-2 text-sm rounded-[8px] ${C.accentBg} text-white dark:text-[#0F1729] font-semibold disabled:opacity-50`}>
+            className={`px-4 py-2 text-sm rounded-lg ${C.accentBg} text-white font-semibold disabled:opacity-50`}>
             {saving ? 'Saving…' : 'Save changes'}
           </button>
         </div>
@@ -269,7 +269,7 @@ function CalendarView({ schedules }: { schedules: Schedule[] }) {
           return (
             <div key={d.toISOString()} className={`border-r last:border-0 ${C.border} p-2 space-y-1`}>
               {hits.map(s => (
-                <div key={s.id} className={`px-2 py-1 rounded-[6px] text-xs font-medium truncate bg-[#0F6E66]/10 dark:bg-[#5EEAD4]/10 ${C.accent}`}>
+                <div key={s.id} className={`px-2 py-1 rounded-md text-xs font-medium truncate bg-indigo-50 dark:bg-indigo-950 ${C.accent}`}>
                   {s.target_name ?? `Workflow #${s.workflow_id}`}
                 </div>
               ))}
@@ -343,7 +343,7 @@ export function Schedules() {
             </button>
           </div>
           <button onClick={() => navigate('/schedules/new')} disabled={!canEdit}
-            className={`flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-[8px] ${C.accentBg} text-white dark:text-[#0F1729] disabled:opacity-40`}>
+            className={`flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg ${C.accentBg} text-white disabled:opacity-40`}>
             <Plus className="w-4 h-4" /> New schedule
           </button>
         </div>
@@ -353,22 +353,22 @@ export function Schedules() {
       <div className="relative w-72">
         <Search className={`absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 ${C.muted}`} />
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search schedules…"
-          className={`w-full pl-8 pr-3 py-1.5 text-sm rounded-[8px] border ${C.border} ${C.surface} ${C.text} focus:outline-none focus:ring-2 focus:ring-[#0F6E66]/30`} />
+          className={`w-full pl-8 pr-3 py-1.5 text-sm rounded-lg border ${C.border} ${C.surface} ${C.text} focus:outline-none focus:ring-2 focus:ring-indigo-500/30`} />
       </div>
 
       {view === 'calendar' ? (
         <CalendarView schedules={filtered} />
       ) : loading ? (
-        <div className={`rounded-[14px] border ${C.border} ${C.surface} overflow-hidden`}>
+        <div className={`rounded-xl border ${C.border} ${C.surface} overflow-hidden`}>
           <TableSkeleton rows={4} cols={6} />
         </div>
       ) : schedules.length === 0 ? (
-        <div className={`rounded-[14px] border ${C.border} ${C.surface} flex flex-col items-center justify-center py-20 gap-3`}>
+        <div className={`rounded-xl border ${C.border} ${C.surface} flex flex-col items-center justify-center py-20 gap-3`}>
           <Clock className={`w-10 h-10 ${C.muted} opacity-40`} />
           <p className={`text-sm font-semibold ${C.text}`}>No schedules yet</p>
           <p className={`text-xs ${C.muted}`}>Trigger workflows automatically on a schedule.</p>
           <button onClick={() => navigate('/schedules/new')} disabled={!canEdit}
-            className={`flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-[8px] ${C.accentBg} text-white dark:text-[#0F1729] disabled:opacity-40 mt-1`}>
+            className={`flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg ${C.accentBg} text-white disabled:opacity-40 mt-1`}>
             <Plus className="w-4 h-4" /> New schedule
           </button>
         </div>
@@ -389,7 +389,7 @@ export function Schedules() {
                 </td></tr>
               ) : filtered.map(s => (
                 <tr key={s.id}
-                  className={`border-b ${C.border} last:border-0 hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] transition-colors cursor-pointer`}
+                  className={`border-b ${C.border} last:border-0 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer`}
                   onClick={() => setDrawer(s)}>
                   {/* Target */}
                   <td className="px-4 py-4" onClick={e => e.stopPropagation()}>
@@ -432,8 +432,8 @@ export function Schedules() {
                       onClick={() => canEdit && handleToggle(s)}
                       disabled={toggling === s.id || !canEdit}
                       title={!canEdit ? 'No permission to edit' : s.is_enabled ? 'Disable' : 'Enable'}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#0F6E66]/30 disabled:opacity-40 ${
-                        s.is_enabled ? 'bg-[#0F6E66] dark:bg-[#5EEAD4]' : 'bg-[#D5DCEA] dark:bg-[#25304A]'
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:opacity-40 ${
+                        s.is_enabled ? 'bg-indigo-600' : 'bg-gray-200 dark:bg-gray-700'
                       }`}>
                       <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${s.is_enabled ? 'translate-x-6' : 'translate-x-1'}`} />
                     </button>
@@ -443,7 +443,7 @@ export function Schedules() {
                     <div className="relative">
                       <button
                         onClick={() => setOpenMenu(openMenu === s.id ? null : s.id)}
-                        className={`p-1.5 rounded-[8px] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] ${C.muted}`}>
+                        className={`p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 ${C.muted}`}>
                         <MoreHorizontal className="w-4 h-4" />
                       </button>
                       {openMenu === s.id && (
@@ -457,7 +457,7 @@ export function Schedules() {
                           </button>
                           <div className={`my-1 border-t ${C.border}`} />
                           <button onClick={() => { canDelete && handleDelete(s.id); setOpenMenu(null) }} disabled={!canDelete}
-                            className="w-full text-left px-4 py-2 text-sm text-[#B81C34] dark:text-[#FF6B7A] hover:bg-[#B81C34]/10 disabled:opacity-40">
+                            className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950 disabled:opacity-40">
                             Delete
                           </button>
                         </div>

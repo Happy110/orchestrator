@@ -18,6 +18,17 @@ export interface Job {
   retry_delay: number
   created_at: string
   updated_at: string
+  last_execution?: {
+    id: number
+    status: string
+    trigger: string
+    created_at: string
+    started_at?: string
+    finished_at?: string
+  } | null
+  next_run?: string | null
+  schedule_count?: number
+  executions?: Array<{ status: string; started_at?: string }>
 }
 
 export interface Schedule {

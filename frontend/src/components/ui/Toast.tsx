@@ -28,20 +28,31 @@ function ToastStackInner({ toasts, dismiss }: { toasts: Toast[]; dismiss: (id: s
   if (!toasts.length) return null
   const icons = { success: CheckCircle2, error: AlertTriangle, info: Info }
   const colors: Record<ToastType, string> = {
-    success: 'border-[#4ADE80] text-[#166F38] dark:text-[#4ADE80]',
-    error:   'border-[#FF6B7A] text-[#B81C34] dark:text-[#FF6B7A]',
-    info:    'border-[#5EEAD4] text-[#0F6E66] dark:text-[#5EEAD4]',
+    success: 'border-green-200 dark:border-green-800',
+    error:   'border-red-200 dark:border-red-800',
+    info:    'border-indigo-200 dark:border-indigo-800',
+  }
+  const iconColors: Record<ToastType, string> = {
+    success: 'text-green-600 dark:text-green-400',
+    error:   'text-red-600 dark:text-red-400',
+    info:    'text-indigo-600 dark:text-indigo-400',
   }
   return (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2 items-end pointer-events-none">
       {toasts.map(t => {
         const Icon = icons[t.type]
         return (
-          <div key={t.id} className={`pointer-events-auto flex items-center gap-3 px-4 py-3 bg-white dark:bg-[#0E1422] border rounded-[14px] shadow-xl max-w-sm text-sm ${colors[t.type]}`}>
-            <Icon className="w-4 h-4 flex-shrink-0" />
-            <span className="flex-1 text-[#0F1729] dark:text-[#EAF0FF]">{t.message}</span>
-            {t.undo && <button onClick={t.undo} className="font-semibold hover:underline text-xs">Undo</button>}
-            <button onClick={() => dismiss(t.id)}><X className="w-3.5 h-3.5" /></button>
+          <div key={t.id} className={`pointer-events-auto flex items-center gap-3 px-4 py-3 bg-white dark:bg-gray-900 border rounded-xl shadow-lg max-w-sm text-sm ${colors[t.type]}`}>
+            <Icon className={`w-4 h-4 flex-shrink-0 ${iconColors[t.type]}`} />
+            <span className="flex-1 text-gray-900 dark:text-gray-100">{t.message}</span>
+            {t.undo && (
+              <button onClick={t.undo} className="font-semibold hover:underline text-xs text-indigo-600 dark:text-indigo-400">
+                Undo
+              </button>
+            )}
+            <button onClick={() => dismiss(t.id)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         )
       })}
@@ -49,4 +60,5 @@ function ToastStackInner({ toasts, dismiss }: { toasts: Toast[]; dismiss: (id: s
   )
 }
 
+// Shim — ToastProvider in main.tsx renders the actual stack
 export function ToastStack() { return null }

@@ -11,15 +11,16 @@ import {
 } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 
-// ── Tokens ───────────────────────────────────────────────────────────────────
+// ── Design tokens (Option A — Focused & Calm) ─────────────────────────────────
 const C = {
-  surface:  'bg-white dark:bg-[#0E1422]',
-  raised:   'bg-[#EDF1F8] dark:bg-[#151D30]',
-  border:   'border border-[#D5DCEA] dark:border-[#25304A]',
-  text:     'text-[#0F1729] dark:text-[#EAF0FF]',
-  muted:    'text-[#47536B] dark:text-[#9AA8C7]',
-  success:  'text-[#166F38] dark:text-[#4ADE80]',
-  failed:   'text-[#B81C34] dark:text-[#FF6B7A]',
+  surface:  'bg-white dark:bg-gray-900',
+  raised:   'bg-gray-50 dark:bg-gray-800',
+  border:   'border border-gray-200 dark:border-gray-700',
+  text:     'text-gray-900 dark:text-gray-100',
+  muted:    'text-gray-500 dark:text-gray-400',
+  accent:   'bg-indigo-600 hover:bg-indigo-700 text-white',
+  accentText: 'text-indigo-600 dark:text-indigo-400',
+  accentBorder: 'border-indigo-500 dark:border-indigo-400',
 }
 
 function relTime(iso?: string | null) {
@@ -30,8 +31,12 @@ function relTime(iso?: string | null) {
 // ── Status chip ───────────────────────────────────────────────────────────────
 function StatusChip({ active }: { active: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full ${active ? 'bg-[#D1FAE5] dark:bg-[#166F38]/20 text-[#166F38] dark:text-[#4ADE80]' : 'bg-[#EDF1F8] dark:bg-[#25304A] text-[#47536B] dark:text-[#9AA8C7]'}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-[#4ADE80]' : 'bg-[#9AA8C7]'}`} />
+    <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+      active
+        ? 'bg-green-50 dark:bg-green-950 text-green-600 dark:text-green-400'
+        : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'
+    }`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-green-500' : 'bg-gray-400'}`} />
       {active ? 'Active' : 'Inactive'}
     </span>
   )
@@ -42,33 +47,34 @@ function RunChip({ status }: { status?: string | null }) {
   if (!status) return <span className={`text-xs ${C.muted}`}>Never run</span>
   const s = status.toLowerCase()
   const cfg =
-    s === 'success' || s === 'succeeded' ? { bg: 'bg-[#D1FAE5] dark:bg-[#166F38]/20', text: 'text-[#166F38] dark:text-[#4ADE80]', label: 'Succeeded' } :
-    s === 'failed'                        ? { bg: 'bg-[#FFE4E6] dark:bg-[#B81C34]/20', text: 'text-[#B81C34] dark:text-[#FF6B7A]', label: 'Failed' } :
-    s === 'running'                       ? { bg: 'bg-[#FEF3C7] dark:bg-[#8A5300]/20', text: 'text-[#8A5300] dark:text-[#FBBF24]', label: 'Running' } :
-    { bg: 'bg-[#EDF1F8] dark:bg-[#25304A]', text: 'text-[#47536B] dark:text-[#9AA8C7]', label: status }
-  return <span className={`inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full ${cfg.bg} ${cfg.text}`}>{cfg.label}</span>
+    s === 'success' || s === 'succeeded'
+      ? { cls: 'bg-green-50 dark:bg-green-950 text-green-600 dark:text-green-400', label: 'Succeeded' }
+      : s === 'failed'
+      ? { cls: 'bg-red-50 dark:bg-red-950 text-red-600 dark:text-red-400', label: 'Failed' }
+      : s === 'running'
+      ? { cls: 'bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400', label: 'Running' }
+      : { cls: 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400', label: status }
+  return (
+    <span className={`inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full ${cfg.cls}`}>
+      {cfg.label}
+    </span>
+  )
 }
 
-// ── Run strip (20 bars) ───────────────────────────────────────────────────────
+// ── Run strip — 7 colored 10×10px squares ────────────────────────────────────
 function RunStrip({ last }: { last?: Workflow['last_execution'] }) {
-  if (!last) return (
-    <div className="flex items-end gap-0.5 h-4">
-      {Array.from({length: 10}).map((_, i) => (
-        <div key={i} className="w-1.5 h-2 rounded-sm bg-[#D5DCEA] dark:bg-[#25304A]" />
-      ))}
-    </div>
-  )
-  const s = last.status?.toLowerCase() ?? ''
-  const col =
-    s === 'success' || s === 'succeeded' ? 'bg-[#4ADE80]' :
-    s === 'failed' ? 'bg-[#FF6B7A]' :
-    s === 'running' ? 'bg-[#FBBF24]' : 'bg-[#9AA8C7]'
+  const s = last?.status?.toLowerCase() ?? ''
+  const lastColor =
+    s === 'success' || s === 'succeeded' ? 'bg-green-500' :
+    s === 'failed' ? 'bg-red-500' :
+    s === 'running' ? 'bg-amber-400' : ''
+
   return (
-    <div className="flex items-end gap-0.5 h-4">
-      {Array.from({length: 9}).map((_, i) => (
-        <div key={i} className="w-1.5 h-2 rounded-sm bg-[#D5DCEA] dark:bg-[#25304A]" />
+    <div className="flex items-center gap-1">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i} className="w-2.5 h-2.5 rounded-sm bg-gray-200 dark:bg-gray-700" />
       ))}
-      <div className={`w-1.5 h-4 rounded-sm ${col}`} />
+      <div className={`w-2.5 h-2.5 rounded-sm ${lastColor || 'bg-gray-200 dark:bg-gray-700'}`} />
     </div>
   )
 }
@@ -76,16 +82,19 @@ function RunStrip({ last }: { last?: Workflow['last_execution'] }) {
 // ── Mini DAG SVG ──────────────────────────────────────────────────────────────
 function MiniDAG({ nodeCount }: { nodeCount: number }) {
   const n = Math.min(Math.max(nodeCount, 1), 5)
-  const w = 80, h = 32, r = 6
-  const xs = Array.from({length: n}, (_, i) => (i + 0.5) * (w / n))
+  const w = 80, h = 28, r = 5
+  const xs = Array.from({ length: n }, (_, i) => (i + 0.5) * (w / n))
   const y = h / 2
   return (
     <svg width={w} height={h} className="flex-shrink-0">
       {xs.slice(0, -1).map((x, i) => (
-        <line key={i} x1={x + r} y1={y} x2={xs[i+1] - r} y2={y} stroke="#D5DCEA" strokeWidth={1.5} className="dark:stroke-[#25304A]" />
+        <line key={i} x1={x + r} y1={y} x2={xs[i + 1] - r} y2={y}
+          stroke="currentColor" strokeWidth={1.5} className="text-gray-300 dark:text-gray-600" />
       ))}
       {xs.map((x, i) => (
-        <circle key={i} cx={x} cy={y} r={r} fill="#EDF1F8" stroke="#D5DCEA" strokeWidth={1.5} className="dark:fill-[#151D30] dark:stroke-[#25304A]" />
+        <circle key={i} cx={x} cy={y} r={r}
+          fill="white" stroke="currentColor" strokeWidth={1.5}
+          className="text-gray-300 dark:text-gray-600 dark:fill-gray-800" />
       ))}
     </svg>
   )
@@ -117,7 +126,10 @@ function MoreMenu({ w, onRename, onTemplate, onClone, onExport, onToggle, onDele
       onClick={e => { e.stopPropagation(); action(); setOpen(false) }}
       disabled={disabled}
       className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed
-        ${danger ? 'text-[#B81C34] dark:text-[#FF6B7A] hover:bg-[#FFE4E6] dark:hover:bg-[#B81C34]/10' : `${C.muted} hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] hover:text-[#0F1729] dark:hover:text-[#EAF0FF]`}`}
+        ${danger
+          ? 'text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950'
+          : `${C.muted} hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-100`
+        }`}
     >{icon} {label}</button>
   )
 
@@ -125,18 +137,20 @@ function MoreMenu({ w, onRename, onTemplate, onClone, onExport, onToggle, onDele
     <div ref={ref} className="relative" onClick={e => e.stopPropagation()}>
       <button
         onClick={e => { e.stopPropagation(); setOpen(o => !o) }}
-        className={`p-1.5 rounded-lg hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] ${C.muted} transition-colors`}
+        className={`p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 ${C.muted} transition-colors`}
       >
         <MoreHorizontal className="w-4 h-4" />
       </button>
       {open && (
-        <div className={`absolute right-0 mt-1 w-48 rounded-[14px] shadow-xl z-50 ${C.surface} ${C.border} py-1 overflow-hidden`}>
+        <div className={`absolute right-0 mt-1 w-48 rounded-xl shadow-xl z-50 ${C.surface} ${C.border} py-1 overflow-hidden`}>
           {item('Rename', <Pencil className="w-3.5 h-3.5" />, onRename, false, !canEdit)}
           {item('Duplicate', <Copy className="w-3.5 h-3.5" />, onClone)}
           {item(w.is_template ? 'Remove template' : 'Save as template', <Bookmark className="w-3.5 h-3.5" />, onTemplate, false, !canEdit)}
           {item('Export JSON', <Download className="w-3.5 h-3.5" />, onExport)}
-          {item(w.is_active ? 'Deactivate' : 'Activate', w.is_active ? <StopCircle className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5" />, onToggle, false, !canEdit)}
-          <div className="h-px bg-[#D5DCEA] dark:bg-[#25304A] my-1" />
+          {item(w.is_active ? 'Deactivate' : 'Activate',
+            w.is_active ? <StopCircle className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5" />,
+            onToggle, false, !canEdit)}
+          <div className="h-px bg-gray-200 dark:bg-gray-700 my-1" />
           {item('Delete', <Trash2 className="w-3.5 h-3.5" />, onDelete, true, !canDelete)}
         </div>
       )}
@@ -147,23 +161,23 @@ function MoreMenu({ w, onRename, onTemplate, onClone, onExport, onToggle, onDele
 // ── Skeleton ──────────────────────────────────────────────────────────────────
 function SkeletonCard() {
   return (
-    <div className="bg-white dark:bg-[#0E1422] border border-[#D5DCEA] dark:border-[#25304A] rounded-[14px] p-5 animate-pulse">
+    <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl p-5 animate-pulse">
       <div className="flex justify-between mb-3">
-        <div className="h-4 bg-[#EDF1F8] dark:bg-[#151D30] rounded w-32" />
-        <div className="h-5 bg-[#EDF1F8] dark:bg-[#151D30] rounded-full w-14" />
+        <div className="h-4 bg-gray-100 dark:bg-gray-800 rounded w-32" />
+        <div className="h-5 bg-gray-100 dark:bg-gray-800 rounded-full w-14" />
       </div>
-      <div className="h-8 bg-[#EDF1F8] dark:bg-[#151D30] rounded mb-3" />
-      <div className="h-3 bg-[#EDF1F8] dark:bg-[#151D30] rounded w-20 mb-4" />
+      <div className="h-7 bg-gray-100 dark:bg-gray-800 rounded mb-3" />
+      <div className="h-3 bg-gray-100 dark:bg-gray-800 rounded w-20 mb-4" />
       <div className="flex gap-2">
-        <div className="h-7 bg-[#EDF1F8] dark:bg-[#151D30] rounded-lg w-16" />
-        <div className="h-7 bg-[#EDF1F8] dark:bg-[#151D30] rounded-lg w-16" />
+        <div className="h-7 bg-gray-100 dark:bg-gray-800 rounded-lg w-16" />
+        <div className="h-7 bg-gray-100 dark:bg-gray-800 rounded-lg w-16" />
       </div>
     </div>
   )
 }
 
-// ── Workflow card ─────────────────────────────────────────────────────────────
-function WorkflowCard({
+// ── Pipeline card ─────────────────────────────────────────────────────────────
+function PipelineCard({
   w, running, toggling, renaming,
   onRun, onAbort, onToggle, onDelete, onTemplate, onClone, onExport,
   onRenameStart, onRenameSubmit, onRenameCancel, renameValue, setRenameValue,
@@ -176,11 +190,10 @@ function WorkflowCard({
   renameValue: string; setRenameValue: (v: string) => void
   canEdit: boolean; canDelete: boolean
 }) {
-  const navigate = useNavigate()
   const isRunning = w.last_execution && ['running', 'pending'].includes(w.last_execution.status)
 
   return (
-    <div className={`group ${C.surface} rounded-[14px] ${C.border} p-5 flex flex-col gap-3 hover:shadow-md transition-shadow`}>
+    <div className={`group ${C.surface} rounded-xl ${C.border} p-5 flex flex-col gap-3 hover:shadow-md transition-shadow`}>
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
@@ -191,14 +204,14 @@ function WorkflowCard({
               onChange={e => setRenameValue(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') onRenameSubmit(); if (e.key === 'Escape') onRenameCancel() }}
               onBlur={onRenameCancel}
-              className={`w-full text-sm font-semibold px-2 py-1 rounded-lg border border-[#0F6E66] dark:border-[#5EEAD4] outline-none ${C.surface} ${C.text}`}
+              className={`w-full text-sm font-semibold px-2 py-1 rounded-lg border border-indigo-500 outline-none ${C.surface} ${C.text}`}
               onClick={e => e.stopPropagation()}
             />
           ) : (
             <div className="flex items-center gap-2 flex-wrap">
               <span className={`text-sm font-semibold ${C.text} truncate`}>{w.name}</span>
               {w.is_template && (
-                <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#FEF3C7] dark:bg-[#8A5300]/20 text-[#8A5300] dark:text-[#FBBF24]">
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400">
                   <BookmarkCheck className="w-2.5 h-2.5" /> Template
                 </span>
               )}
@@ -207,14 +220,16 @@ function WorkflowCard({
         </div>
         <div className="flex items-center gap-1 flex-shrink-0">
           <StatusChip active={w.is_active} />
-          <MoreMenu w={w} onRename={onRenameStart} onTemplate={onTemplate} onClone={onClone} onExport={onExport} onToggle={onToggle} onDelete={onDelete} canEdit={canEdit} canDelete={canDelete} />
+          <MoreMenu w={w} onRename={onRenameStart} onTemplate={onTemplate} onClone={onClone}
+            onExport={onExport} onToggle={onToggle} onDelete={onDelete}
+            canEdit={canEdit} canDelete={canDelete} />
         </div>
       </div>
 
-      {/* Mini DAG */}
+      {/* Mini DAG + task count */}
       <div className="flex items-center gap-3">
         <MiniDAG nodeCount={w.definition.nodes.length} />
-        <span className={`text-xs ${C.muted}`}>{w.definition.nodes.length} step{w.definition.nodes.length !== 1 ? 's' : ''}</span>
+        <span className={`text-xs ${C.muted}`}>{w.definition.nodes.length} task{w.definition.nodes.length !== 1 ? 's' : ''}</span>
       </div>
 
       {/* Run strip + last result */}
@@ -234,7 +249,7 @@ function WorkflowCard({
           <button
             onClick={onAbort}
             disabled={running || !canEdit}
-            className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold py-1.5 rounded-lg bg-[#FEF3C7] dark:bg-[#8A5300]/20 text-[#8A5300] dark:text-[#FBBF24] hover:opacity-80 transition-opacity disabled:opacity-40"
+            className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 hover:opacity-80 transition-opacity disabled:opacity-40"
           >
             {running ? <Loader2 className="w-3 h-3 animate-spin" /> : <StopCircle className="w-3 h-3" />} Abort
           </button>
@@ -242,7 +257,7 @@ function WorkflowCard({
           <button
             onClick={onRun}
             disabled={running || !canEdit}
-            className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold py-1.5 rounded-lg bg-[#0F6E66] dark:bg-[#5EEAD4] text-white dark:text-[#070A12] hover:opacity-80 transition-opacity disabled:opacity-40"
+            className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors disabled:opacity-40"
           >
             {running ? <Loader2 className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />} Run
           </button>
@@ -250,14 +265,14 @@ function WorkflowCard({
           <button
             onClick={onToggle}
             disabled={toggling || !canEdit}
-            className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold py-1.5 rounded-lg border border-[#0F6E66] dark:border-[#5EEAD4] text-[#0F6E66] dark:text-[#5EEAD4] hover:bg-[#0F6E66]/5 dark:hover:bg-[#5EEAD4]/10 transition-colors disabled:opacity-40"
+            className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold py-1.5 rounded-lg border border-indigo-500 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950 transition-colors disabled:opacity-40"
           >
             {toggling ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />} Activate
           </button>
         )}
         <button
           onClick={() => window.open(`/workflows/${w.id}/edit`, '_blank', 'noopener')}
-          className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border ${C.border} ${C.muted} hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] transition-colors`}
+          className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border ${C.border} ${C.muted} hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors`}
         >
           <ExternalLink className="w-3 h-3" /> Open
         </button>
@@ -274,17 +289,17 @@ function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel, dang
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/20" onClick={onCancel} />
-      <div className={`relative ${C.surface} rounded-[14px] shadow-2xl ${C.border} w-full max-w-sm mx-4 p-6`}>
+      <div className={`relative ${C.surface} rounded-xl shadow-2xl ${C.border} w-full max-w-sm mx-4 p-6`}>
         <div className="flex items-start gap-3 mb-4">
-          {danger && <AlertTriangle className="w-5 h-5 text-[#B81C34] dark:text-[#FF6B7A] flex-shrink-0 mt-0.5" />}
+          {danger && <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />}
           <div>
             <h3 className={`text-sm font-semibold ${C.text} mb-1`}>{title}</h3>
             <p className={`text-sm ${C.muted}`}>{message}</p>
           </div>
         </div>
         <div className="flex justify-end gap-2">
-          <button onClick={onCancel} className={`text-xs font-medium px-3 py-1.5 rounded-lg border ${C.border} ${C.muted} hover:bg-[#EDF1F8] dark:hover:bg-[#151D30]`}>Cancel</button>
-          <button onClick={onConfirm} className={`text-xs font-semibold px-3 py-1.5 rounded-lg ${danger ? 'bg-[#B81C34] hover:bg-[#B81C34]/90 text-white' : 'bg-[#0F6E66] dark:bg-[#5EEAD4] text-white dark:text-[#070A12] hover:opacity-80'}`}>{confirmLabel}</button>
+          <button onClick={onCancel} className={`text-xs font-medium px-3 py-1.5 rounded-lg border ${C.border} ${C.muted} hover:bg-gray-50 dark:hover:bg-gray-800`}>Cancel</button>
+          <button onClick={onConfirm} className={`text-xs font-semibold px-3 py-1.5 rounded-lg ${danger ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white'}`}>{confirmLabel}</button>
         </div>
       </div>
     </div>
@@ -298,15 +313,15 @@ function ImportModal({ data, onConfirm, onCancel }: { data: Record<string, unkno
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/20" onClick={onCancel} />
-      <div className={`relative ${C.surface} rounded-[14px] shadow-2xl ${C.border} w-full max-w-sm mx-4 p-6`}>
-        <h3 className={`text-sm font-semibold ${C.text} mb-3`}>Import workflow</h3>
+      <div className={`relative ${C.surface} rounded-xl shadow-2xl ${C.border} w-full max-w-sm mx-4 p-6`}>
+        <h3 className={`text-sm font-semibold ${C.text} mb-3`}>Import pipeline</h3>
         <div className={`rounded-lg ${C.raised} px-4 py-3 mb-4 space-y-1.5`}>
           <p className="text-sm"><span className={`font-medium ${C.text}`}>Name:</span> <span className={C.muted}>{name}</span></p>
           {def && <p className="text-sm"><span className={`font-medium ${C.text}`}>Steps:</span> <span className={C.muted}>{def.nodes?.length ?? 0} nodes, {def.edges?.length ?? 0} edges</span></p>}
         </div>
         <div className="flex justify-end gap-2">
           <button onClick={onCancel} className={`text-xs font-medium px-3 py-1.5 rounded-lg border ${C.border} ${C.muted}`}>Cancel</button>
-          <button onClick={onConfirm} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#0F6E66] dark:bg-[#5EEAD4] text-white dark:text-[#070A12] hover:opacity-80">Import</button>
+          <button onClick={onConfirm} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white">Import</button>
         </div>
       </div>
     </div>
@@ -420,7 +435,7 @@ export function Workflows() {
     try {
       const text = await file.text()
       const payload = JSON.parse(text)
-      if (!payload.name || !payload.definition) { setImportError('Invalid workflow file — missing name or definition'); return }
+      if (!payload.name || !payload.definition) { setImportError('Invalid file — missing name or definition'); return }
       setImportPreview({ data: payload })
     } catch { setImportError('Invalid JSON file') }
     e.target.value = ''
@@ -443,7 +458,11 @@ export function Workflows() {
   const FilterBtn = ({ label, value, current, onClick }: { label: string; value: string; current: string; onClick: () => void }) => (
     <button
       onClick={onClick}
-      className={`text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors ${current === value ? 'border-[#0F6E66] dark:border-[#5EEAD4] text-[#0F6E66] dark:text-[#5EEAD4] bg-[#0F6E66]/5 dark:bg-[#5EEAD4]/10' : `${C.border} ${C.muted} hover:bg-[#EDF1F8] dark:hover:bg-[#151D30]`}`}
+      className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors ${
+        current === value
+          ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950'
+          : `${C.border} ${C.muted} hover:bg-gray-50 dark:hover:bg-gray-800`
+      }`}
     >{label}</button>
   )
 
@@ -451,45 +470,45 @@ export function Workflows() {
     <div className="space-y-5">
       {/* ── Page header ── */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h1 className={`text-[28px] font-[600] ${C.text}`}>Flows</h1>
+        <h1 className={`text-[28px] font-[600] ${C.text}`}>Pipelines</h1>
         <div className="flex items-center gap-2">
           {/* View toggle */}
           <div className={`flex items-center rounded-lg border ${C.border} overflow-hidden`}>
-            <button onClick={() => setView('cards')} className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${view === 'cards' ? 'bg-[#EDF1F8] dark:bg-[#151D30] text-[#0F1729] dark:text-[#EAF0FF]' : C.muted}`}>
+            <button onClick={() => setView('cards')} className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors ${view === 'cards' ? 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100' : C.muted}`}>
               <LayoutGrid className="w-3.5 h-3.5" /> Cards
             </button>
-            <button onClick={() => setView('table')} className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border-l ${C.border} transition-colors ${view === 'table' ? 'bg-[#EDF1F8] dark:bg-[#151D30] text-[#0F1729] dark:text-[#EAF0FF]' : C.muted}`}>
+            <button onClick={() => setView('table')} className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border-l ${C.border} transition-colors ${view === 'table' ? 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100' : C.muted}`}>
               <List className="w-3.5 h-3.5" /> Table
             </button>
           </div>
           <input ref={fileInputRef} type="file" accept=".json" className="hidden" onChange={handleFileSelect} />
-          <button onClick={() => fileInputRef.current?.click()} className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border ${C.border} ${C.muted} hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] transition-colors`}>
+          <button onClick={() => fileInputRef.current?.click()} className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border ${C.border} ${C.muted} hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors`}>
             <Upload className="w-3.5 h-3.5" /> Import
           </button>
-          {importError && <span className="text-xs text-[#B81C34] dark:text-[#FF6B7A]">{importError}</span>}
+          {importError && <span className="text-xs text-red-500">{importError}</span>}
           <button
             onClick={() => window.open('/workflows/new', '_blank', 'noopener')}
             disabled={!canEdit}
-            className="flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg bg-[#0F6E66] dark:bg-[#5EEAD4] text-white dark:text-[#070A12] hover:opacity-80 transition-opacity disabled:opacity-40"
+            className="flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors disabled:opacity-40"
           >
-            <Plus className="w-3.5 h-3.5" /> New flow
+            <Plus className="w-3.5 h-3.5" /> New pipeline
           </button>
         </div>
       </div>
 
       {/* ── Filters ── */}
       <div className="flex items-center gap-2 flex-wrap">
-        <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border ${C.border} bg-white dark:bg-[#0E1422]`}>
+        <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border ${C.border} ${C.surface}`}>
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search flows…"
-            className={`text-sm bg-transparent outline-none ${C.text} placeholder:text-[#9AA8C7] w-40`}
+            placeholder="Search pipelines…"
+            className={`text-sm bg-transparent outline-none ${C.text} placeholder:text-gray-400 w-44`}
           />
-          {search && <button onClick={() => setSearch('')}><X className="w-3.5 h-3.5 text-[#9AA8C7]" /></button>}
+          {search && <button onClick={() => setSearch('')}><X className="w-3.5 h-3.5 text-gray-400" /></button>}
         </div>
         <div className={`flex items-center gap-1 px-2 py-1 rounded-lg border ${C.border}`}>
-          <span className={`text-xs ${C.muted} mr-1`}>State:</span>
+          <span className={`text-xs ${C.muted} mr-1`}>Status:</span>
           {(['all', 'active', 'inactive'] as const).map(v => (
             <FilterBtn key={v} label={v === 'all' ? 'All' : v === 'active' ? 'Active' : 'Inactive'} value={v} current={filterState} onClick={() => setFilterState(v)} />
           ))}
@@ -506,24 +525,27 @@ export function Workflows() {
       {loading ? (
         view === 'cards' ? (
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            {[1,2,3].map(i => <SkeletonCard key={i} />)}
+            {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}
           </div>
         ) : (
-          <div className={`${C.surface} rounded-[14px] ${C.border} animate-pulse h-40`} />
+          <div className={`${C.surface} rounded-xl ${C.border} animate-pulse h-40`} />
         )
       ) : filtered.length === 0 ? (
-        <div className={`flex flex-col items-center justify-center py-20 ${C.surface} rounded-[14px] ${C.border}`}>
-          <p className={`text-sm font-semibold ${C.text} mb-1`}>No flows {search || filterState !== 'all' || filterResult !== 'all' ? 'match your filters' : 'yet'}</p>
+        <div className={`flex flex-col items-center justify-center py-20 ${C.surface} rounded-xl ${C.border}`}>
+          <p className={`text-sm font-semibold ${C.text} mb-1`}>
+            No pipelines {search || filterState !== 'all' || filterResult !== 'all' ? 'match your filters' : 'yet'}
+          </p>
           {!search && filterState === 'all' && filterResult === 'all' && (
-            <button onClick={() => window.open('/workflows/new', '_blank', 'noopener')} disabled={!canEdit} className="mt-4 flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg bg-[#0F6E66] dark:bg-[#5EEAD4] text-white dark:text-[#070A12] hover:opacity-80 transition-opacity disabled:opacity-40">
-              <Plus className="w-3.5 h-3.5" /> New flow
+            <button onClick={() => window.open('/workflows/new', '_blank', 'noopener')} disabled={!canEdit}
+              className="mt-4 flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40">
+              <Plus className="w-3.5 h-3.5" /> New pipeline
             </button>
           )}
         </div>
       ) : view === 'cards' ? (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           {filtered.map(w => (
-            <WorkflowCard
+            <PipelineCard
               key={w.id}
               w={w}
               running={runningIds.has(w.id)}
@@ -548,22 +570,22 @@ export function Workflows() {
         </div>
       ) : (
         /* ── Table view ── */
-        <div className={`${C.surface} rounded-[14px] ${C.border} overflow-hidden`}>
+        <div className={`${C.surface} rounded-xl ${C.border} overflow-hidden`}>
           <table className="w-full text-sm">
             <thead>
-              <tr className={`border-b ${C.border} bg-[#EDF1F8] dark:bg-[#151D30]`}>
-                {['Name', 'Status', 'Last 20', 'Last run', 'Steps', 'Actions'].map(h => (
+              <tr className={`border-b ${C.border} bg-gray-50 dark:bg-gray-800`}>
+                {['Name', 'Status', 'Last 7 runs', 'Last run', 'Tasks', 'Actions'].map(h => (
                   <th key={h} className={`text-left px-5 py-2.5 text-xs font-semibold uppercase tracking-wide ${C.muted} first:pl-5`}>{h}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className={`divide-y divide-[#D5DCEA] dark:divide-[#25304A]`}>
+            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
               {filtered.map(w => (
-                <tr key={w.id} className="hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] transition-colors">
+                <tr key={w.id} className="hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2">
                       <span className={`font-medium ${C.text}`}>{w.name}</span>
-                      {w.is_template && <Bookmark className="w-3 h-3 text-[#FBBF24]" />}
+                      {w.is_template && <Bookmark className="w-3 h-3 text-amber-500" />}
                     </div>
                   </td>
                   <td className="px-5 py-3.5"><StatusChip active={w.is_active} /></td>
@@ -579,8 +601,15 @@ export function Workflows() {
                   <td className={`px-5 py-3.5 text-sm tabular-nums ${C.muted}`}>{w.definition.nodes.length}</td>
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-1.5">
-                      <button onClick={() => window.open(`/workflows/${w.id}/edit`, '_blank', 'noopener')} className={`text-xs font-medium px-2.5 py-1 rounded-lg border ${C.border} ${C.muted} hover:bg-[#EDF1F8] dark:hover:bg-[#151D30]`}>Open</button>
-                      <MoreMenu w={w} onRename={() => { setRenamingId(w.id); setRenameValue(w.name) }} onTemplate={() => handleTemplate(w)} onClone={() => handleClone(w)} onExport={() => handleExport(w)} onToggle={() => handleToggle(w)} onDelete={() => setDeleteConfirm(w)} canEdit={canEdit} canDelete={canDelete} />
+                      <button onClick={() => window.open(`/workflows/${w.id}/edit`, '_blank', 'noopener')}
+                        className={`text-xs font-medium px-2.5 py-1 rounded-lg border ${C.border} ${C.muted} hover:bg-gray-50 dark:hover:bg-gray-800`}>
+                        Open
+                      </button>
+                      <MoreMenu w={w}
+                        onRename={() => { setRenamingId(w.id); setRenameValue(w.name) }}
+                        onTemplate={() => handleTemplate(w)} onClone={() => handleClone(w)}
+                        onExport={() => handleExport(w)} onToggle={() => handleToggle(w)}
+                        onDelete={() => setDeleteConfirm(w)} canEdit={canEdit} canDelete={canDelete} />
                     </div>
                   </td>
                 </tr>
@@ -594,15 +623,21 @@ export function Workflows() {
       {cloneModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/20" onClick={() => setCloneModal(null)} />
-          <div className={`relative ${C.surface} rounded-[14px] shadow-2xl ${C.border} w-full max-w-sm mx-4 p-6`}>
+          <div className={`relative ${C.surface} rounded-xl shadow-2xl ${C.border} w-full max-w-sm mx-4 p-6`}>
             <div className="flex items-center justify-between mb-4">
               <h3 className={`text-sm font-semibold ${C.text}`}>Duplicate "{cloneModal.name}"</h3>
               <button onClick={() => setCloneModal(null)}><X className={`w-4 h-4 ${C.muted}`} /></button>
             </div>
-            <input autoFocus value={cloneName} onChange={e => setCloneName(e.target.value)} placeholder="New flow name" onKeyDown={e => e.key === 'Enter' && doClone()} className={`w-full text-sm border ${C.border} rounded-lg px-3 py-2 mb-4 outline-none focus:border-[#0F6E66] dark:focus:border-[#5EEAD4] ${C.surface} ${C.text}`} />
+            <input autoFocus value={cloneName} onChange={e => setCloneName(e.target.value)}
+              placeholder="New pipeline name"
+              onKeyDown={e => e.key === 'Enter' && doClone()}
+              className={`w-full text-sm border ${C.border} rounded-lg px-3 py-2 mb-4 outline-none focus:border-indigo-500 ${C.surface} ${C.text}`} />
             <div className="flex justify-end gap-2">
               <button onClick={() => setCloneModal(null)} className={`text-xs px-3 py-1.5 rounded-lg border ${C.border} ${C.muted}`}>Cancel</button>
-              <button onClick={doClone} disabled={!cloneName.trim()} className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#0F6E66] dark:bg-[#5EEAD4] text-white dark:text-[#070A12] disabled:opacity-40">Duplicate</button>
+              <button onClick={doClone} disabled={!cloneName.trim()}
+                className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40">
+                Duplicate
+              </button>
             </div>
           </div>
         </div>
@@ -611,7 +646,7 @@ export function Workflows() {
       {deleteConfirm && (
         <ConfirmDialog
           title={`Delete "${deleteConfirm.name}"?`}
-          message="This will permanently delete the flow and all its run history."
+          message="This will permanently delete the pipeline and all its run history."
           confirmLabel="Delete"
           danger
           onConfirm={() => handleDelete(deleteConfirm)}

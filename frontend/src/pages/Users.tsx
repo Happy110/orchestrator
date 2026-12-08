@@ -32,7 +32,7 @@ function StatusChip({ active }: { active: boolean }) {
   return (
     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
       active
-        ? 'bg-[#4ADE80]/15 text-[#166F38] dark:text-[#4ADE80]'
+        ? 'bg-green-100 dark:bg-green-950 text-[#166F38] dark:text-[#4ADE80]'
         : 'bg-[#8793B0]/15 text-[#566178] dark:text-[#8793B0]'
     }`}>
       <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-[#166F38] dark:bg-[#4ADE80]' : 'bg-[#566178] dark:bg-[#8793B0]'}`} />
@@ -48,16 +48,16 @@ function SkeletonRow() {
     <tr className="animate-pulse">
       <td className="px-6 py-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-[#EDF1F8] dark:bg-[#151D30]" />
+          <div className="w-9 h-9 rounded-full bg-gray-50 dark:bg-gray-800" />
           <div className="space-y-1.5">
-            <div className="h-3.5 w-28 bg-[#EDF1F8] dark:bg-[#151D30] rounded" />
-            <div className="h-3 w-20 bg-[#EDF1F8] dark:bg-[#151D30] rounded" />
+            <div className="h-3.5 w-28 bg-gray-50 dark:bg-gray-800 rounded" />
+            <div className="h-3 w-20 bg-gray-50 dark:bg-gray-800 rounded" />
           </div>
         </div>
       </td>
-      <td className="px-6 py-4"><div className="h-3.5 w-36 bg-[#EDF1F8] dark:bg-[#151D30] rounded" /></td>
-      <td className="px-6 py-4"><div className="h-6 w-20 bg-[#EDF1F8] dark:bg-[#151D30] rounded-full" /></td>
-      <td className="px-6 py-4"><div className="h-6 w-16 bg-[#EDF1F8] dark:bg-[#151D30] rounded-full" /></td>
+      <td className="px-6 py-4"><div className="h-3.5 w-36 bg-gray-50 dark:bg-gray-800 rounded" /></td>
+      <td className="px-6 py-4"><div className="h-6 w-20 bg-gray-50 dark:bg-gray-800 rounded-full" /></td>
+      <td className="px-6 py-4"><div className="h-6 w-16 bg-gray-50 dark:bg-gray-800 rounded-full" /></td>
       <td className="px-6 py-4" />
     </tr>
   )
@@ -99,19 +99,19 @@ function MoreMenu({ user, currentUser, adminCount, onEdit, onToggleActive, onDel
       title={reason}
       className={`w-full text-left px-3 py-2 text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed
         ${danger
-          ? 'text-[#B81C34] dark:text-[#FF6B7A] hover:bg-[#FF6B7A]/10'
-          : 'text-[#0F1729] dark:text-[#EAF0FF] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30]'
+          ? 'text-red-600 dark:text-red-400 hover:bg-red-50 dark:bg-red-950'
+          : 'text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-800'
         }`}
     >
       {label}
       {blocked && reason && (
-        <span className="block text-[11px] text-[#47536B] dark:text-[#9AA8C7] mt-0.5 font-normal">{reason}</span>
+        <span className="block text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 font-normal">{reason}</span>
       )}
     </button>
   )
 
   return (
-    <div ref={ref} className="absolute right-0 top-8 z-50 bg-white dark:bg-[#0E1422] border border-[#D5DCEA] dark:border-[#25304A] rounded-[8px] shadow-xl w-56 py-1 overflow-hidden">
+    <div ref={ref} className="absolute right-0 top-8 z-50 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-[8px] shadow-xl w-56 py-1 overflow-hidden">
       {menuItem('Edit', onEdit)}
       {menuItem(
         user.is_active ? 'Disable' : 'Enable',
@@ -120,7 +120,7 @@ function MoreMenu({ user, currentUser, adminCount, onEdit, onToggleActive, onDel
         !!blockReason,
         blockReason
       )}
-      <div className="border-t border-[#D5DCEA] dark:border-[#25304A] my-1" />
+      <div className="border-t border-gray-200 dark:border-gray-700 my-1" />
       {menuItem('Delete', onDelete, true, !!blockReason, blockReason)}
     </div>
   )
@@ -140,34 +140,34 @@ function UserDrawer({ user, roles, currentUserId, onClose }: {
 
   return (
     <div className="fixed inset-0 z-40" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="absolute inset-y-0 right-0 w-[420px] bg-white dark:bg-[#0E1422] border-l border-[#D5DCEA] dark:border-[#25304A] flex flex-col shadow-2xl">
+      <div className="absolute inset-y-0 right-0 w-[420px] bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-700 flex flex-col shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#D5DCEA] dark:border-[#25304A]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center gap-3">
             <Avatar name={user.full_name} username={user.username} />
             <div>
               <div className="flex items-center gap-2">
-                <p className="font-semibold text-[#0F1729] dark:text-[#EAF0FF]">{user.full_name || user.username}</p>
+                <p className="font-semibold text-gray-900 dark:text-gray-100">{user.full_name || user.username}</p>
                 {currentUserId === user.id && (
-                  <span className="text-[10px] px-1.5 py-0.5 bg-[#0F6E66]/10 text-[#0F6E66] dark:text-[#5EEAD4] rounded font-semibold">You</span>
+                  <span className="text-[10px] px-1.5 py-0.5 bg-[#0F6E66]/10 text-indigo-600 dark:text-indigo-400 rounded font-semibold">You</span>
                 )}
               </div>
-              <p className="text-sm text-[#47536B] dark:text-[#9AA8C7]">@{user.username}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">@{user.username}</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-[8px] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] text-[#47536B] dark:text-[#9AA8C7] transition-colors">
+          <button onClick={onClose} className="p-1.5 rounded-[8px] hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 px-6 border-b border-[#D5DCEA] dark:border-[#25304A]">
+        <div className="flex gap-1 px-6 border-b border-gray-200 dark:border-gray-700">
           {(['profile', 'permissions'] as const).map(t => (
             <button key={t} onClick={() => setTab(t)}
               className={`px-3 py-3 text-sm font-medium capitalize transition-colors border-b-2 ${
                 tab === t
-                  ? 'text-[#0F6E66] dark:text-[#5EEAD4] border-[#0F6E66] dark:border-[#5EEAD4]'
-                  : 'text-[#47536B] dark:text-[#9AA8C7] border-transparent hover:text-[#0F1729] dark:hover:text-[#EAF0FF]'
+                  ? 'text-indigo-600 dark:text-indigo-400 border-[#0F6E66] dark:border-[#5EEAD4]'
+                  : 'text-gray-500 dark:text-gray-400 border-transparent hover:text-[#0F1729] dark:hover:text-[#EAF0FF]'
               }`}
             >
               {t}
@@ -186,12 +186,12 @@ function UserDrawer({ user, roles, currentUserId, onClose }: {
                 { label: 'Role', value: user.role },
               ].map(f => (
                 <div key={f.label}>
-                  <dt className="text-xs font-medium text-[#47536B] dark:text-[#9AA8C7] mb-1">{f.label}</dt>
-                  <dd className="text-sm text-[#0F1729] dark:text-[#EAF0FF]">{f.value}</dd>
+                  <dt className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{f.label}</dt>
+                  <dd className="text-sm text-gray-900 dark:text-gray-100">{f.value}</dd>
                 </div>
               ))}
               <div>
-                <dt className="text-xs font-medium text-[#47536B] dark:text-[#9AA8C7] mb-1">Status</dt>
+                <dt className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Status</dt>
                 <dd><StatusChip active={user.is_active} /></dd>
               </div>
             </dl>
@@ -199,29 +199,29 @@ function UserDrawer({ user, roles, currentUserId, onClose }: {
 
           {tab === 'permissions' && (
             <div className="space-y-4">
-              <p className="text-xs text-[#47536B] dark:text-[#9AA8C7]">
-                Effective permissions for role <strong className="text-[#0F1729] dark:text-[#EAF0FF]">{user.role}</strong>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Effective permissions for role <strong className="text-gray-900 dark:text-gray-100">{user.role}</strong>
               </p>
               {isAdmin ? (
-                <div className="p-4 rounded-[8px] bg-[#EDF1F8] dark:bg-[#151D30] text-sm text-[#0F1729] dark:text-[#EAF0FF]">
+                <div className="p-4 rounded-[8px] bg-gray-50 dark:bg-gray-800 text-sm text-gray-900 dark:text-gray-100">
                   Admin bypasses all permission checks — full access to everything.
                 </div>
               ) : role ? (
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="text-[#47536B] dark:text-[#9AA8C7]">
+                    <tr className="text-gray-500 dark:text-gray-400">
                       <th className="text-left py-2 font-semibold">Resource</th>
                       <th className="text-center py-2 font-semibold">Read</th>
                       <th className="text-center py-2 font-semibold">Edit</th>
                       <th className="text-center py-2 font-semibold">Delete</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#D5DCEA] dark:divide-[#25304A]">
+                  <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                     {RESOURCES.map(r => {
                       const p = role.permissions?.[r.key] || {}
                       return (
                         <tr key={r.key}>
-                          <td className="py-2 text-[#0F1729] dark:text-[#EAF0FF]">{r.label}</td>
+                          <td className="py-2 text-gray-900 dark:text-gray-100">{r.label}</td>
                           {(['read', 'edit', 'delete'] as const).map(a => (
                             <td key={a} className={`py-2 text-center font-mono text-sm ${
                               p[a] ? 'text-[#166F38] dark:text-[#4ADE80]' : 'text-[#D5DCEA] dark:text-[#25304A]'
@@ -235,7 +235,7 @@ function UserDrawer({ user, roles, currentUserId, onClose }: {
                   </tbody>
                 </table>
               ) : (
-                <p className="text-sm text-[#47536B] dark:text-[#9AA8C7]">Role permissions unavailable.</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Role permissions unavailable.</p>
               )}
             </div>
           )}
@@ -310,14 +310,14 @@ export function Users() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
-          <h1 className="text-[28px] font-[600] text-[#0F1729] dark:text-[#EAF0FF] leading-none">Access</h1>
-          <div className="flex gap-1 p-1 bg-[#EDF1F8] dark:bg-[#151D30] rounded-[8px]">
-            <span className="px-3 py-1.5 text-sm font-semibold rounded-[6px] bg-white dark:bg-[#0E1422] text-[#0F1729] dark:text-[#EAF0FF] shadow-sm">
+          <h1 className="text-[28px] font-[600] text-gray-900 dark:text-gray-100 leading-none">Access</h1>
+          <div className="flex gap-1 p-1 bg-gray-50 dark:bg-gray-800 rounded-[8px]">
+            <span className="px-3 py-1.5 text-sm font-semibold rounded-[6px] bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 shadow-sm">
               Users
             </span>
             <button
               onClick={() => navigate('/roles')}
-              className="px-3 py-1.5 text-sm font-medium rounded-[6px] text-[#47536B] dark:text-[#9AA8C7] hover:text-[#0F1729] dark:hover:text-[#EAF0FF] transition-colors"
+              className="px-3 py-1.5 text-sm font-medium rounded-[6px] text-gray-500 dark:text-gray-400 hover:text-[#0F1729] dark:hover:text-[#EAF0FF] transition-colors"
             >
               Roles
             </button>
@@ -325,7 +325,7 @@ export function Users() {
         </div>
         <button
           onClick={() => navigate('/users/new')}
-          className="flex items-center gap-2 px-4 py-2 bg-[#0F6E66] dark:bg-[#5EEAD4] text-white dark:text-[#070A12] text-sm font-semibold rounded-[8px] hover:opacity-90 transition-opacity"
+          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 dark:bg-indigo-500 text-white dark:text-gray-900 text-sm font-semibold rounded-[8px] hover:opacity-90 transition-opacity"
         >
           <Plus className="w-4 h-4" />
           New user
@@ -338,12 +338,12 @@ export function Users() {
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Search users…"
-          className="px-3 py-2 text-sm border border-[#D5DCEA] dark:border-[#25304A] rounded-[8px] bg-white dark:bg-[#0E1422] text-[#0F1729] dark:text-[#EAF0FF] placeholder:text-[#47536B] dark:placeholder:text-[#9AA8C7] focus:outline-none focus:border-[#0F6E66] dark:focus:border-[#5EEAD4] w-64 transition-colors"
+          className="px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-[8px] bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder:text-[#47536B] dark:placeholder:text-[#9AA8C7] focus:outline-none focus:border-[#0F6E66] dark:focus:border-[#5EEAD4] w-64 transition-colors"
         />
         <select
           value={filterRole}
           onChange={e => setFilterRole(e.target.value)}
-          className="px-3 py-2 text-sm border border-[#D5DCEA] dark:border-[#25304A] rounded-[8px] bg-white dark:bg-[#0E1422] text-[#0F1729] dark:text-[#EAF0FF] focus:outline-none focus:border-[#0F6E66] dark:focus:border-[#5EEAD4] transition-colors"
+          className="px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-[8px] bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#0F6E66] dark:focus:border-[#5EEAD4] transition-colors"
         >
           <option value="">All roles</option>
           {uniqueRoles.map(r => <option key={r} value={r}>{r}</option>)}
@@ -351,7 +351,7 @@ export function Users() {
         <select
           value={filterStatus}
           onChange={e => setFilterStatus(e.target.value)}
-          className="px-3 py-2 text-sm border border-[#D5DCEA] dark:border-[#25304A] rounded-[8px] bg-white dark:bg-[#0E1422] text-[#0F1729] dark:text-[#EAF0FF] focus:outline-none focus:border-[#0F6E66] dark:focus:border-[#5EEAD4] transition-colors"
+          className="px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-[8px] bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-[#0F6E66] dark:focus:border-[#5EEAD4] transition-colors"
         >
           <option value="">All statuses</option>
           <option value="active">Active</option>
@@ -360,31 +360,31 @@ export function Users() {
       </div>
 
       {/* Table */}
-      <div className="bg-white dark:bg-[#0E1422] border border-[#D5DCEA] dark:border-[#25304A] rounded-[14px] overflow-hidden">
+      <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-[14px] overflow-hidden">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-[#EDF1F8] dark:bg-[#151D30] border-b border-[#D5DCEA] dark:border-[#25304A]">
-              <th className="text-left px-6 py-3 text-xs font-semibold text-[#47536B] dark:text-[#9AA8C7]">User</th>
-              <th className="text-left px-6 py-3 text-xs font-semibold text-[#47536B] dark:text-[#9AA8C7]">Email</th>
-              <th className="text-left px-6 py-3 text-xs font-semibold text-[#47536B] dark:text-[#9AA8C7]">Role</th>
-              <th className="text-left px-6 py-3 text-xs font-semibold text-[#47536B] dark:text-[#9AA8C7]">Status</th>
+            <tr className="bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+              <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400">User</th>
+              <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400">Email</th>
+              <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400">Role</th>
+              <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400">Status</th>
               <th className="px-6 py-3 w-10" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#D5DCEA] dark:divide-[#25304A]">
+          <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
             {loading ? (
               [1, 2, 3].map(i => <SkeletonRow key={i} />)
             ) : filtered.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-6 py-16 text-center">
                   <UsersIcon className="w-10 h-10 text-[#D5DCEA] dark:text-[#25304A] mx-auto mb-3" />
-                  <p className="text-sm font-semibold text-[#0F1729] dark:text-[#EAF0FF] mb-1">
+                  <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">
                     {search || filterRole || filterStatus ? 'No users match your filters' : 'No users yet'}
                   </p>
                   {!search && !filterRole && !filterStatus && (
                     <button
                       onClick={() => navigate('/users/new')}
-                      className="mt-3 text-sm text-[#0F6E66] dark:text-[#5EEAD4] hover:underline"
+                      className="mt-3 text-sm text-indigo-600 dark:text-indigo-400 hover:underline"
                     >
                       Create the first user
                     </button>
@@ -398,7 +398,7 @@ export function Users() {
                   <tr
                     key={u.id}
                     onClick={() => setDrawer(u)}
-                    className="h-14 hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] cursor-pointer transition-colors group"
+                    className="h-14 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer transition-colors group"
                   >
                     {/* User cell */}
                     <td className="px-6 py-3">
@@ -406,28 +406,28 @@ export function Users() {
                         <Avatar name={u.full_name} username={u.username} />
                         <div>
                           <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-[#0F1729] dark:text-[#EAF0FF]">
+                            <span className="font-semibold text-gray-900 dark:text-gray-100">
                               {u.full_name || u.username}
                             </span>
                             {isSelf && (
-                              <span className="text-[10px] px-1.5 py-0.5 bg-[#0F6E66]/10 text-[#0F6E66] dark:text-[#5EEAD4] rounded font-semibold">
+                              <span className="text-[10px] px-1.5 py-0.5 bg-[#0F6E66]/10 text-indigo-600 dark:text-indigo-400 rounded font-semibold">
                                 You
                               </span>
                             )}
                           </div>
-                          <span className="text-xs text-[#47536B] dark:text-[#9AA8C7]">@{u.username}</span>
+                          <span className="text-xs text-gray-500 dark:text-gray-400">@{u.username}</span>
                         </div>
                       </div>
                     </td>
 
                     {/* Email */}
-                    <td className="px-6 py-3 text-[#47536B] dark:text-[#9AA8C7]">
+                    <td className="px-6 py-3 text-gray-500 dark:text-gray-400">
                       {u.email || '—'}
                     </td>
 
                     {/* Role */}
                     <td className="px-6 py-3">
-                      <span className="px-2.5 py-1 text-xs font-medium rounded-full bg-[#EDF1F8] dark:bg-[#151D30] text-[#0F1729] dark:text-[#EAF0FF]">
+                      <span className="px-2.5 py-1 text-xs font-medium rounded-full bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100">
                         {u.role}
                       </span>
                     </td>
@@ -442,7 +442,7 @@ export function Users() {
                       <div className="relative flex justify-end">
                         <button
                           onClick={() => setOpenMenu(openMenu === u.id ? null : u.id)}
-                          className="p-1.5 rounded-[8px] hover:bg-[#D5DCEA] dark:hover:bg-[#25304A] text-[#47536B] dark:text-[#9AA8C7] opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="p-1.5 rounded-[8px] hover:bg-[#D5DCEA] dark:hover:bg-[#25304A] text-gray-500 dark:text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity"
                         >
                           <MoreHorizontal className="w-4 h-4" />
                         </button>

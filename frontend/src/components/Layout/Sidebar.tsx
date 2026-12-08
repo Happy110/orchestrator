@@ -1,115 +1,100 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { Zap, Gauge, Briefcase, GitBranch, Play, Clock, Lock, Users, Settings, LogOut, ChevronRight } from 'lucide-react'
+import { LayoutDashboard, GitBranch, Cpu, Play, Clock, KeyRound, Users, Zap, LogOut, Sun, Moon, Monitor } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useAppStore } from '../../store'
-import config from '../../config'
+import type { Theme } from '../../store'
 
-const mainLinks = [
-  { to: '/',           label: 'Pulse',  icon: Gauge },
-  { to: '/workflows',  label: 'Flows',  icon: GitBranch },
-  { to: '/jobs',       label: 'Jobs',   icon: Briefcase },
-  { to: '/executions', label: 'Runs',   icon: Play },
-  { to: '/schedules',  label: 'Plan',   icon: Clock },
-  { to: '/variables',  label: 'Vault',  icon: Lock },
+const NAV = [
+  { to: '/',           label: 'Overview',  icon: LayoutDashboard },
+  { to: '/workflows',  label: 'Pipelines', icon: GitBranch },
+  { to: '/jobs',       label: 'Tasks',     icon: Cpu },
+  { to: '/executions', label: 'Runs',      icon: Play },
+  { to: '/schedules',  label: 'Schedules', icon: Clock },
+  { to: '/variables',  label: 'Variables', icon: KeyRound },
 ]
-const adminLinks = [
-  { to: '/users', label: 'Access', icon: Users },
-]
+
+const THEME_ICONS: Record<Theme, React.ElementType> = { light: Sun, dark: Moon, system: Monitor }
+const THEME_LABELS: Record<Theme, string> = { light: 'Light', dark: 'Dark', system: 'System' }
+const NEXT_THEME: Record<Theme, Theme> = { light: 'dark', dark: 'system', system: 'light' }
 
 export function Sidebar() {
-  const expanded = useAppStore(s => !s.compactSidebar)
-  const setCompact = useAppStore(s => s.setCompactSidebar)
-  const user = useAppStore(s => s.user)
-  const logout = useAppStore(s => s.logout)
+  const user     = useAppStore(s => s.user)
+  const logout   = useAppStore(s => s.logout)
+  const theme    = useAppStore(s => s.theme)
+  const setTheme = useAppStore(s => s.setTheme)
   const navigate = useNavigate()
-  const isAdmin = user?.role === 'admin'
+  const isAdmin  = user?.role === 'admin'
 
-  const cls = (active: boolean) => clsx(
-    'flex items-center gap-3 px-3 py-2.5 rounded-[8px] text-sm font-medium transition-colors',
-    !expanded && 'justify-center',
+  const linkCls = (active: boolean) => clsx(
+    'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors mx-2',
     active
-      ? 'bg-[#5EEAD4]/15 text-[#0F6E66] dark:text-[#5EEAD4]'
-      : 'text-[#47536B] dark:text-[#9AA8C7] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30]'
+      ? 'bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300'
+      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
   )
 
-  return (
-    <aside className={clsx(
-      'flex flex-col h-screen sticky top-0 border-r border-[#D5DCEA] dark:border-[#25304A] bg-white dark:bg-[#0E1422] transition-all duration-200 flex-shrink-0 z-20',
-      expanded ? 'w-[220px]' : 'w-[72px]'
-    )}>
-      {/* Logo / pin toggle */}
-      <button
-        onClick={() => setCompact(expanded)}
-        className="h-[56px] flex items-center gap-2.5 px-4 border-b border-[#D5DCEA] dark:border-[#25304A] hover:bg-[#EDF1F8] dark:hover:bg-[#151D30] transition-colors flex-shrink-0 w-full"
-        aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
-      >
-        <div className="w-8 h-8 rounded-[8px] bg-[#0F6E66] dark:bg-[#5EEAD4] flex items-center justify-center flex-shrink-0">
-          <Zap className="w-4 h-4 text-white dark:text-[#070A12]" />
-        </div>
-        {expanded && (
-          <>
-            <span className="font-semibold text-[#0F1729] dark:text-[#EAF0FF] text-sm flex-1 text-left truncate">
-              {config.appName}
-            </span>
-            <ChevronRight className="w-3.5 h-3.5 text-[#9AA8C7] rotate-180 flex-shrink-0" />
-          </>
-        )}
-      </button>
+  const ThemeIcon = THEME_ICONS[theme]
 
-      {/* Main nav */}
-      <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
-        {mainLinks.map(({ to, label, icon: Icon }) => (
+  return (
+    <aside className="w-60 flex-shrink-0 h-screen sticky top-0 flex flex-col bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700">
+      {/* Logo */}
+      <div className="flex items-center gap-2.5 px-5 h-14 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
+        <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center flex-shrink-0">
+          <Zap className="w-4 h-4 text-white" />
+        </div>
+        <span className="font-semibold text-gray-900 dark:text-gray-100 text-sm">Orchestrator</span>
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 py-3 space-y-0.5 overflow-y-auto">
+        {NAV.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
             end={to === '/'}
-            title={!expanded ? label : undefined}
-            className={({ isActive }) => cls(isActive)}
+            className={({ isActive }) => linkCls(isActive)}
           >
             <Icon className="w-4 h-4 flex-shrink-0" />
-            {expanded && <span>{label}</span>}
+            {label}
           </NavLink>
         ))}
 
-        {isAdmin && adminLinks.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            title={!expanded ? label : undefined}
-            className={({ isActive }) => cls(isActive)}
-          >
-            <Icon className="w-4 h-4 flex-shrink-0" />
-            {expanded && <span>{label}</span>}
+        {isAdmin && (
+          <NavLink to="/users" className={({ isActive }) => linkCls(isActive)}>
+            <Users className="w-4 h-4 flex-shrink-0" />
+            Access
           </NavLink>
-        ))}
+        )}
       </nav>
 
       {/* Bottom */}
-      <div className="px-2 pb-3 border-t border-[#D5DCEA] dark:border-[#25304A] pt-2 space-y-0.5">
-        <NavLink
-          to="/settings"
-          title={!expanded ? 'Settings' : undefined}
-          className={({ isActive }) => cls(isActive)}
+      <div className="border-t border-gray-200 dark:border-gray-700 p-3 space-y-1 flex-shrink-0">
+        {/* Theme toggle */}
+        <button
+          onClick={() => setTheme(NEXT_THEME[theme])}
+          className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors w-full text-left"
         >
-          <Settings className="w-4 h-4 flex-shrink-0" />
-          {expanded && 'Settings'}
-        </NavLink>
+          <ThemeIcon className="w-4 h-4 flex-shrink-0" />
+          {THEME_LABELS[theme]}
+        </button>
+
+        {/* User info */}
+        {user && (
+          <div className="px-3 py-2">
+            <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+              {user.full_name || user.username}
+            </p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 capitalize">{user.role}</p>
+          </div>
+        )}
+
+        {/* Sign out */}
         <button
           onClick={() => { logout(); navigate('/login') }}
-          title={!expanded ? 'Sign out' : undefined}
-          className={clsx(
-            'w-full flex items-center gap-3 px-3 py-2.5 rounded-[8px] text-sm font-medium transition-colors text-[#B81C34] dark:text-[#FF6B7A] hover:bg-[#B81C34]/10 dark:hover:bg-[#FF6B7A]/10',
-            !expanded && 'justify-center'
-          )}
+          className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950 transition-colors w-full text-left"
         >
           <LogOut className="w-4 h-4 flex-shrink-0" />
-          {expanded && 'Sign out'}
+          Sign out
         </button>
-        {expanded && user && (
-          <p className="text-xs text-[#47536B] dark:text-[#9AA8C7] px-3 pt-1 truncate">
-            {user.username} · {user.role}
-          </p>
-        )}
       </div>
     </aside>
   )
